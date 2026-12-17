@@ -1,4 +1,4 @@
-# NEURAL CORTEX — fondamenta (v0.1)
+# NEURAL CORTEX — fondamenta (v0.3)
 
 Primo livello eseguibile di NEURAL CORTEX: la **Agent Directory** (identità e
 configurazione degli agenti), il **modello dei permessi** applicato in codice,
@@ -12,6 +12,8 @@ Nessuna dipendenza esterna: solo Python standard library (3.11+) e WebGL del bro
 ```bash
 python3 -m neural_cortex init          # crea data/directory.db (41 ruoli del Documento 4) e data/creator.token
 python3 -m neural_cortex serve          # http://127.0.0.1:8250
+python3 -m neural_cortex stub-session   # attiva i 9 agenti dell'ondata 1 come agenti stub (registrato nel ledger)
+python3 -m neural_cortex serve --runtime  # come sopra, con il runtime stub: task, messaggi e stati reali
 python3 -m unittest discover -s tests -t .
 python3 -m neural_cortex verify         # verifica la catena del ledger
 ```
@@ -33,7 +35,9 @@ abilita rinomina, stato e permesso massimo.
 | `neural_cortex/directory/ledger.py` | Ledger di audit append-only con catena SHA-256 |
 | `neural_cortex/server.py` | API HTTP locale (solo 127.0.0.1) e file statici |
 | `web/` | Visualizzazione WebGL (Corteccia, Divisioni, Griglia) |
-| `tests/` | 46 test unittest |
+| `neural_cortex/runtime/runtime.py` | Runtime stub: task, messaggi, stati, salute (agenti senza modello linguistico) |
+| `tests/` | 67 test unittest |
+| `docs/proposals/` | Revisioni proposte dei Doc. 3 e 6, hardware, G0, migrazione, GitHub |
 | `docs/STATUS.md` | Cosa è fatto, cosa è testato, cosa manca, decisioni aperte |
 | `docs/HANDOVER.md` | Valutazione dei Documenti 1–6 |
 | `neural_cortex/seed.py` | Roster dei 41 ruoli (Documento 4 rev. 3) |

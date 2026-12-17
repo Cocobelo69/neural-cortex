@@ -1,4 +1,4 @@
-# Stato del progetto — 17 dicembre 2026 (aggiornato dopo i Documenti 1–6)
+# Stato del progetto — 17 dicembre 2026 (v0.3: runtime stub e vista collegata)
 
 Distinzione usata qui: **scritto** (codice esiste), **eseguito**, **testato** (test
 automatici passati), **verificato manualmente**, **non fatto**.
@@ -28,9 +28,15 @@ del control plane con OPA (milestone 5.2).
 | Ledger di audit a catena di hash | sì | sì | rileva modifiche e cancellazioni |
 | Concorrenza ottimistica e accesso serializzato tra thread | sì | sì | test di regressione per un bug trovato oggi (vedi §3) |
 | API HTTP locale | sì | sì | 127.0.0.1, controllo dell'Host, token del creatore, niente CORS, CSP |
+| Runtime stub (Doc. 6 Fase 5: agenti stub) | sì | sì | task, messaggi, stati e salute reali, registrati nel ledger; nessun modello linguistico |
+| Instradamento del coordinatore, stato sicuro senza coordinatore | sì | sì | |
+| Scadenze: retry ≤ 2 se idempotente, `outcome_unknown` senza retry se con effetti | sì | sì | Doc. 1 |
+| Limite di concorrenza (5) e scala a 250 agenti attivi | sì | sì | |
+| Controlli di salute (ledger, coordinatore, loop, esiti ignoti, agenti in errore) | sì | sì | |
 | Visualizzazione 3D WebGL | sì | verificata manualmente | 3 viste, filtro per ondata, profilo, cronologia, controlli del creatore |
+| Vista collegata all'attività reale | sì | verificata manualmente | impulsi = messaggi memorizzati; stati dei nodi; pannello live; JavaScript senza test automatici |
 
-**Test: 46 su 46 passati** (`python3 -m unittest discover -s tests -t .`).
+**Test: 67 su 67 passati** (`python3 -m unittest discover -s tests -t .`).
 Verifica manuale con Chrome headless (rendering software): screenshot delle tre viste,
 clic reale su un nodo, rinomina, passaggio DRAFT → TESTING, rifiuto di una versione
 obsoleta, filtro ondata 1, nessun errore in console né nel server.
@@ -47,7 +53,8 @@ correzione (verificato 3 volte su 3) e passa con la correzione.
 
 * **Reale:** nodi dei 41 ruoli, colore della divisione, stato, relazioni del Doc. 4, conteggi, integrità del ledger.
 * **Illustrativo:** la nube di particelle, dichiarata in legenda.
-* **Non mostrato perché non esiste:** attività live, messaggi, task, agenti concorrenti ("runtime non collegato").
+* **Reale, dal runtime stub (se avviato con `serve --runtime`):** messaggi tra agenti, task e avanzamento, stati attivo/inattivo/errore/non disponibile/sospeso, concorrenza, CPU e memoria del processo, avvisi ed errori.
+* **Senza runtime:** la vista lo dice ("runtime non collegato") e non disegna attività.
 * I 250 posti sono tutti disegnati: 209 appaiono come "slot non configurati".
 
 ## 5. Limiti noti
@@ -57,9 +64,17 @@ delle chiavi hardware, cambi di stato e permessi diretti invece che tramite appr
 nessun checkpoint esterno del ledger. Database creati con la v0.1 precedente non sono
 compatibili: rieseguire `init`.
 
-## 6. Decisioni richieste al creatore
+## 6. Proposte in attesa di approvazione (cartella `proposals/`)
 
-1. Il documento "Revision 2 consistency check" con il registro delle decisioni per G0 (manca).
-2. 250 contro 41 e la convenzione di conteggio (HANDOVER.md §4).
-3. Hardware per lo Stage 1 (Linux, oppure Mac + host Linux).
-4. Pubblicazione su GitHub (scheda nel thread).
+| File | Contenuto |
+|---|---|
+| doc3-rev3-amendment.md | Doc. 3 Rev. 3: bootstrap degli scanner, provenienza dei checksum (M1–M4) |
+| doc6-rev4-amendment.md | Doc. 6 Rev. 4: milestone 5.7, vista 3D live |
+| hardware.md | Raccomandazione hardware con specifiche |
+| G0-decisions.md | Registro G0 non trovato: elenco delle decisioni mancanti, nessuna firma |
+| migration-plan.md | Dal prototipo alla produzione: riusare, adattare, sostituire |
+| github-options.md | Opzioni GitHub (push in attesa del tuo via) |
+
+## 7. Decisioni richieste al creatore
+
+Vedi `proposals/G0-decisions.md`. Rinviata da te: il significato di 250 (capacità o agenti configurati).
