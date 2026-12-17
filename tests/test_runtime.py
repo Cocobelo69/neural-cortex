@@ -240,3 +240,10 @@ class ScaleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RssUnitTests(unittest.TestCase):
+    def test_macos_reports_bytes_linux_kib(self):
+        from neural_cortex.runtime.runtime import max_rss_mb
+        self.assertEqual(max_rss_mb(28_202_496, "darwin"), 26.9)      # bytes -> 26.9 MB
+        self.assertEqual(max_rss_mb(27_540, "linux"), 26.9)           # KiB -> 26.9 MB

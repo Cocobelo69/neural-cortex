@@ -414,24 +414,38 @@ function label(key, text, cls) {
   return el;
 }
 function drawLabels(nb) {
-  const used = new Set();
-  const place = (key, text, cls, p) => {
-    const s = project(p); if (!s) return;
-    const el = label(key, text, cls); el.style.left = s[0] + "px"; el.style.top = s[1] + "px"; used.add(key);
-  };
+  const used = new Set(), want = [];
+  const place = (key, text, cls, p, prio) => { const s = project(p); if (s) want.push({ key, text, cls, s, prio }); };
   for (const n of S.nodes) {
     if (n.kind !== "agent") continue;
     const id = n.agent.id;
     const show = S.allLabels || S.hover === id || S.selected === id || nb.has(id) || n.agent.organisational_role && S.view !== "grid";
-    if (show && !S.hidden.has(n.agent.division)) place(id, n.agent.name, S.selected === id ? "sel" : "", n.pos);
+    const prio = S.selected === id ? 0 : S.hover === id ? 1 : n.agent.organisational_role ? 3 : 4;
+    if (show && !S.hidden.has(n.agent.division)) place(id, n.agent.name, S.selected === id ? "sel" : "", n.pos, prio);
   }
   if (S.view !== "cortex") {
     const clusters = S.view === "divisions" ? divisionClusters() : gridRows();
     for (const c of clusters) {
       const name = c.key === "__EMPTY" ? `Slot liberi: ${S.nodes.filter((n) => n.kind === "empty").length}` : S.divByKey[c.key].name;
       const p = S.view === "divisions" ? [c.c[0], c.c[1] - c.r - 0.28, 0] : [c.x0 - 0.55, c.y, 0];
-      place("div:" + c.key, name, "div", p);
+      place("div:" + c.key, name, "div", p, 2);
     }
+  }
+  // Collision avoidance: higher-priority labels keep their place; others move up or down
+  // in label-height steps, and are hidden if no free slot is close (never the selected one).
+  want.sort((a, b) => a.prio - b.prio);
+  const boxes = [];
+  const hits = (r) => boxes.some((b) => r.x < b.x + b.w && b.x < r.x + r.w && r.y < b.y + b.h && b.y < r.y + r.h);
+  for (const w of want) {
+    const el = label(w.key, w.text, w.cls);
+    const bw = el.offsetWidth + 4, bh = el.offsetHeight + 2;
+    let dy = 0, ok = false;
+    for (const k of [0, -1, 1, -2, 2, -3, 3]) {
+      const r = { x: w.s[0] - bw / 2, y: w.s[1] - 1.35 * bh + k * bh, w: bw, h: bh };
+      if (!hits(r)) { dy = k * bh; boxes.push(r); ok = true; break; }
+    }
+    if (!ok && w.prio > 0) continue;
+    el.style.left = w.s[0] + "px"; el.style.top = (w.s[1] + dy) + "px"; used.add(w.key);
   }
   for (const [k, el] of labelPool) if (!used.has(k)) { el.remove(); labelPool.delete(k); }
 }

@@ -41,7 +41,7 @@ del control plane con OPA (milestone 5.2).
 | Rapporto di prontezza (`/api/readiness`, `readiness`) | sì | sì | 12 sostituti dichiarati; banner "SVILUPPO" nell'interfaccia |
 | Vista collegata all'attività reale | sì | verificata manualmente | impulsi = messaggi memorizzati; stati dei nodi; pannello live; JavaScript senza test automatici |
 
-**Test: 93 su 93 passati** (`python3 -m unittest discover -s tests -t .`).
+**Test: 94 su 94 passati** (`python3 -m unittest discover -s tests -t .`).
 Verifica manuale con Chrome headless (rendering software): screenshot delle tre viste,
 clic reale su un nodo, rinomina, passaggio DRAFT → TESTING, rifiuto di una versione
 obsoleta, filtro ondata 1, nessun errore in console né nel server.

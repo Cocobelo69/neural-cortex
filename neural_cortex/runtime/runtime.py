@@ -30,6 +30,7 @@ import hashlib
 import json
 import os
 import resource
+import sys
 import sqlite3
 import threading
 import time
@@ -105,6 +106,12 @@ CREATE TABLE IF NOT EXISTS events (
 
 class RuntimeError_(Exception):
     """Rejected runtime operation (invalid message, inactive agent, ...)."""
+
+
+def max_rss_mb(ru_maxrss: int, platform: str | None = None) -> float:
+    """ru_maxrss is in bytes on macOS and in KiB on Linux (getrusage(2))."""
+    platform = platform or sys.platform
+    return round(ru_maxrss / (1024 * 1024 if platform == "darwin" else 1024), 1)
 
 
 @dataclass
@@ -529,7 +536,7 @@ class Runtime:
         return {"status": status, "checks": checks, "queued_tasks": queued,
                 "errors_5min": errors, "warnings_5min": warns,
                 "process": {"cpu_user_s": round(ru.ru_utime, 2), "cpu_system_s": round(ru.ru_stime, 2),
-                            "max_rss_mb": round(ru.ru_maxrss / 1024, 1),  # Linux: KiB
+                            "max_rss_mb": max_rss_mb(ru.ru_maxrss),
                             "load_1m": load[0]},
                 "runtime": RUNTIME_KIND}
 
