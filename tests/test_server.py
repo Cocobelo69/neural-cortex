@@ -4,7 +4,7 @@ import threading
 import unittest
 
 from neural_cortex.directory import AgentDirectory
-from neural_cortex.seed import seed_foundation
+from neural_cortex.seed import seed_roster
 from neural_cortex.server import serve
 
 TOKEN = "test-token-123"
@@ -14,7 +14,7 @@ class ServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.d = AgentDirectory()
-        cls.f = seed_foundation(cls.d)
+        cls.f = seed_roster(cls.d)
         cls.httpd = serve(cls.d, TOKEN, port=0)
         cls.port = cls.httpd.server_address[1]
         # Handler captured port=0 for host checks; rebuild with the real port.
@@ -49,9 +49,9 @@ class ServerTests(unittest.TestCase):
     def test_read_endpoints(self):
         s, agents = self.req("GET", "/api/agents")
         self.assertEqual(s, 200)
-        self.assertGreaterEqual(len(agents), 2)
+        self.assertGreaterEqual(len(agents), 41)
         s, summ = self.req("GET", "/api/summary")
-        self.assertEqual(summ["coordinator"], self.f["coordinator"])
+        self.assertEqual(summ["coordinator"], self.f["coord"])
         s, v = self.req("GET", "/api/ledger/verify")
         self.assertTrue(v["ok"])
 
@@ -73,6 +73,11 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(r["agent"]["id"], aid)
         s, h = self.req("GET", f"/api/agents/{aid}/history")
         self.assertEqual([e["action"] for e in h], ["CREATE_AGENT", "RENAME"])
+
+    def test_execute_ceiling_refused_over_http(self):
+        s, r = self.req("POST", f"/api/agents/{self.f['backend']}/permission",
+                        {"level": "EXECUTE"}, token=TOKEN)
+        self.assertEqual(s, 400)
 
     def test_bad_input_is_400(self):
         s, _ = self.req("POST", "/api/agents", {"name": "Z", "specialisation": "Y",

@@ -1,18 +1,19 @@
-"""Deterministic permission model (Directive Part XII).
+"""Deterministic permission model (Document 1, "Permission model"; Δ1.06).
 
 Permissions are enforced here, in plain code, never by a language model's
 own judgement. Every decision is one of three outcomes:
 
 * ALLOW            the agent may perform the operation on its own.
-* NEEDS_APPROVAL   the operation is within the agent's ceiling, but a
-                   specific, per-action creator approval is required.
-* DENY             the operation is outside the agent's ceiling, the agent
-                   is not active, or the operation is RESTRICTED.
+* NEEDS_APPROVAL   the agent may file a proposal; only a creator-signed,
+                   single-use approval token lets the execution service act.
+* DENY             outside the agent's ceiling or proposal scope, agent not
+                   ACTIVE, or the operation is RESTRICTED / EXECUTE.
 
-Operation classes are ordered READ < ANALYSE < CREATE < PROPOSE < EXECUTE.
-An agent's ``permission_level`` is the highest class it may reach.
-RESTRICTED is not a level that can be granted: it classifies operations that
-are always refused (unsafe, unlawful, privacy-invasive, out of scope).
+The ceiling ladder is READ < ANALYSE < CREATE < PROPOSE. No agent holds
+EXECUTE (Document 4): consequential external operations are performed only
+by the execution service with an approval token, so an agent asking to
+EXECUTE directly is always denied. RESTRICTED is always denied and is not
+approvable.
 """
 
 from __future__ import annotations
@@ -43,13 +44,12 @@ _RANK = {
     OperationClass.RESTRICTED: 99,
 }
 
-#: Levels the creator may assign as an agent's ceiling.
+#: Ceilings the creator may assign to an agent (Document 1 Δ1.06, Document 4).
 GRANTABLE_LEVELS = (
     OperationClass.READ,
     OperationClass.ANALYSE,
     OperationClass.CREATE,
     OperationClass.PROPOSE,
-    OperationClass.EXECUTE,
 )
 
 
@@ -66,22 +66,32 @@ class PermissionDecision:
 
 
 def evaluate(*, agent_status: str, permission_level: OperationClass,
-             operation: OperationClass) -> PermissionDecision:
-    """Decide whether an agent may perform an operation of a given class."""
+             operation: OperationClass, action_type: str | None = None,
+             proposal_scope: tuple[str, ...] = ()) -> PermissionDecision:
+    """Decide whether an agent may perform an operation of a given class.
+
+    ``action_type`` names what a PROPOSE is for (e.g. "deployment"); it must be
+    in the agent's ``proposal_scope``.
+    """
     if operation is OperationClass.RESTRICTED:
         return PermissionDecision(Decision.DENY, "RESTRICTED operations are always refused")
+    if operation is OperationClass.EXECUTE:
+        return PermissionDecision(
+            Decision.DENY,
+            "no agent holds EXECUTE: file a proposal; only the execution service acts, "
+            "with a creator-signed single-use token")
     if agent_status != "ACTIVE":
         return PermissionDecision(Decision.DENY, f"agent status is {agent_status}, not ACTIVE")
     if permission_level not in GRANTABLE_LEVELS:
-        return PermissionDecision(Decision.DENY, "agent has no valid permission level")
+        return PermissionDecision(Decision.DENY, "agent has no valid permission ceiling")
     if operation.rank > permission_level.rank:
         return PermissionDecision(
-            Decision.DENY,
-            f"{operation.value} exceeds the agent's ceiling {permission_level.value}",
-        )
-    if operation is OperationClass.EXECUTE:
+            Decision.DENY, f"{operation.value} exceeds the agent's ceiling {permission_level.value}")
+    if operation is OperationClass.PROPOSE:
+        if not action_type or action_type not in proposal_scope:
+            return PermissionDecision(
+                Decision.DENY, f"action type {action_type!r} is outside the agent's proposal scope")
         return PermissionDecision(
             Decision.NEEDS_APPROVAL,
-            "consequential external operations need a specific creator approval",
-        )
+            "proposal goes to the creator; execution needs a signed single-use approval token")
     return PermissionDecision(Decision.ALLOW, "within the agent's permission ceiling")

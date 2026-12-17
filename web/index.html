@@ -20,6 +20,11 @@
       <button data-view="divisions">Divisioni</button>
       <button data-view="grid">Griglia</button>
     </div>
+    <div class="h">Ondata di attivazione (Documento 4)</div>
+    <div class="seg" id="waves">
+      <button data-wave="0" class="on">Tutte</button><button data-wave="1">1</button>
+      <button data-wave="2">2</button><button data-wave="3">3</button><button data-wave="4">4</button>
+    </div>
     <label class="toggle"><input type="checkbox" id="allLabels"> Mostra tutte le etichette</label>
     <label class="toggle"><input type="checkbox" id="autoRotate" checked> Rotazione automatica</label>
     <label class="toggle"><input type="checkbox" id="showArchived"> Mostra archiviati</label>
@@ -38,12 +43,14 @@
   <div class="section legend">
     <div class="h">Legenda</div>
     <div><i class="dot active"></i> attivo (configurazione)</div>
-    <div><i class="dot inactive"></i> inattivo</div>
+    <div><i class="dot testing"></i> in test</div>
+    <div><i class="dot inactive"></i> bozza (draft)</div>
     <div><i class="dot suspended"></i> sospeso</div>
     <div><i class="dot empty"></i> slot non configurato (su 250)</div>
     <div><i class="line"></i> relazione configurata, non messaggi</div>
     <div class="note">La nube di particelle di sfondo è <b>illustrativa</b>.
-      Nodi, colori di stato e linee vengono dalla Agent Directory.
+      Nodi, colori di stato e linee vengono dalla Agent Directory
+      (41 ruoli del Documento 4; linee = coppie «works most with»).
       Il runtime degli agenti non esiste ancora: nessuna attività live viene mostrata.</div>
   </div>
 </aside>

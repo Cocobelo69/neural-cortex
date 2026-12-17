@@ -1,32 +1,26 @@
-"""Specialist divisions named in the master directive (Part VII A-G).
+"""Divisions as defined in Document 4 (Agent Intelligence Map, revision 3).
 
-Part VII H lists capability areas *to evaluate*; they are not divisions yet
-and are deliberately not included here. "Shared functions" holds the
-organisational roles (coordinator, independent audit) that the directive
-defines outside the specialist divisions. Whether these count towards the
-250 target is an open creator decision (docs/STATUS.md).
-
-The authoritative division list should come from Document 4 (Agent
-Intelligence Map), which was not available when this file was written.
+Document 4 maps 3 shared roles and 38 specialists in 7 divisions (A–G).
+The Directive's Part VII H areas are capabilities to evaluate, not divisions.
 """
 
 DIVISIONS = [
-    {"key": "SHARED", "name": "Funzioni condivise", "color": "#f5f5f5",
-     "description": "Organisational functions: coordinator, independent audit."},
-    {"key": "SOFTWARE", "name": "Software e sviluppo", "color": "#4fc3f7",
-     "description": "Web, frontend, backend, mobile, APIs, databases, testing, UI/UX."},
-    {"key": "RESEARCH", "name": "Ricerca", "color": "#ffd54f",
-     "description": "Publications, documentation, technology comparison, source verification."},
-    {"key": "SOCIAL", "name": "Intelligenza sociale", "color": "#f06292",
-     "description": "Aggregate analysis of public discussion. No individual profiling."},
-    {"key": "DATA", "name": "Data science", "color": "#81c784",
-     "description": "Statistics, modelling, NLP, anomaly detection, time series."},
-    {"key": "GEO", "name": "Geospaziale", "color": "#4db6ac",
-     "description": "GIS, public satellite imagery, environment. No tracking of individuals."},
-    {"key": "SECURITY", "name": "Cybersicurezza difensiva", "color": "#e57373",
-     "description": "Vulnerability assessment, dependency audit, log analysis. Authorised systems only."},
-    {"key": "KNOWLEDGE", "name": "Conoscenza", "color": "#b39ddb",
-     "description": "Knowledge storage, semantic search, provenance, RAG."},
+    {"key": "SHARED", "letter": "", "name": "Ruoli condivisi", "color": "#f5f5f5",
+     "description": "Coordinator, audit agent, knowledge curator: functions, no authority."},
+    {"key": "SOFTWARE", "letter": "A", "name": "Software e sviluppo", "color": "#4fc3f7",
+     "description": "Full software projects; code runs only in sandboxes; deploys are proposals."},
+    {"key": "RESEARCH", "letter": "B", "name": "Ricerca", "color": "#ffd54f",
+     "description": "Findings with sources and confidence; ANALYSE only (injection exposure)."},
+    {"key": "SOCIAL", "letter": "C", "name": "Intelligenza sociale", "color": "#f06292",
+     "description": "Aggregates only, minimum group size k; last wave, DPIA required."},
+    {"key": "DATA", "letter": "D", "name": "Data science", "color": "#81c784",
+     "description": "Statistics, forecasting, NLP, anomalies, visualisation."},
+    {"key": "GEO", "letter": "E", "name": "Geospaziale", "color": "#4db6ac",
+     "description": "Public geographic data; no locating or tracking individuals."},
+    {"key": "SECURITY", "letter": "F", "name": "Cybersicurezza difensiva", "color": "#e57373",
+     "description": "Defensive only; authorised-targets register; active tests are proposals."},
+    {"key": "KNOWLEDGE", "letter": "G", "name": "Conoscenza", "color": "#b39ddb",
+     "description": "Indexing, provenance and correction propagation."},
 ]
 
 DIVISION_KEYS = frozenset(d["key"] for d in DIVISIONS)

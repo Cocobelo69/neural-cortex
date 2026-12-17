@@ -1,6 +1,6 @@
 """Command line: ``python -m neural_cortex <command>``.
 
-  init [--demo]   create data/directory.db and data/creator.token
+  init [--empty]  create data/directory.db (Document 4 roster) and data/creator.token
   serve [--port]  start the local API + UI on 127.0.0.1
   verify          verify the audit ledger hash chain
 """
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from .directory import AgentDirectory
-from .seed import seed_demo, seed_foundation
+from .seed import seed_roster
 
 DATA = Path(os.environ.get("NEURAL_CORTEX_DATA", Path.cwd() / "data"))
 
@@ -30,14 +30,13 @@ def cmd_init(args) -> int:
         print(f"{db} already exists; refusing to overwrite.", file=sys.stderr)
         return 1
     d = AgentDirectory(db)
-    found = seed_foundation(d)
-    n = seed_demo(d, found) if args.demo else 0
+    n = 0 if args.empty else len(seed_roster(d))
     d.close()
     tp = _token_path()
     fd = os.open(tp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(secrets.token_urlsafe(32))
-    print(f"Created {db} (2 organisational agents, {n} demo agents).")
+    print(f"Created {db} with {n} agents (Document 4 roster, all DRAFT).")
     print(f"Creator token written to {tp} (permissions 600).")
     return 0
 
@@ -68,7 +67,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="neural_cortex")
     sub = p.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("init")
-    i.add_argument("--demo", action="store_true", help="add clearly marked demo agents")
+    i.add_argument("--empty", action="store_true", help="start with no agents")
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8250)
     sub.add_parser("verify")

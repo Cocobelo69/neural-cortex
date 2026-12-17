@@ -264,11 +264,13 @@ function nodeStyle(n, nb) {
   if (n.kind === "empty") return { c: [0.32, 0.34, 0.38], a: S.hidden.has("__EMPTY") ? 0.05 : 0.5, s: 5 };
   const a = n.agent, base = hex((S.divByKey[a.division] || { color: "#ffffff" }).color);
   let c = base, al = 1, s = 13;
-  if (a.status === "INACTIVE") { c = base.map((v) => v * 0.38); s = 10; }
+  if (a.status === "DRAFT") { c = base.map((v) => v * 0.5); s = 10; }
+  if (a.status === "TESTING") { c = base.map((v) => v * 0.75); s = 11; }
   if (a.status === "SUSPENDED") { c = [1, 0.72, 0.3]; s = 11; }
   if (a.status === "ARCHIVED") { c = [0.4, 0.4, 0.4]; al = 0.35; s = 7; }
   if (a.organisational_role) s += 5;
   if (S.hidden.has(a.division)) al = 0.06;
+  if (S.wave && a.wave !== S.wave) al *= 0.12;
   if (S.selected) {
     if (S.selected === a.id) { c = [1, 1, 1]; s += 9; }
     else if (!nb.has(a.id)) al *= 0.35;
@@ -420,7 +422,7 @@ function pick(x, y) {
 function setView(v) {
   S.view = v; for (const b of document.querySelectorAll("#views button")) b.classList.toggle("on", b.dataset.view === v);
   S.distTarget = v === "cortex" ? 6.2 : v === "divisions" ? 10.5 : 7.5;
-  if (v === "grid") { S.yaw = 0; S.pitch = 0; S.auto = false; $("#autoRotate").checked = false; }
+  if (v !== "cortex") { S.yaw = 0; S.pitch = 0; S.auto = false; $("#autoRotate").checked = false; }
   layoutNodes(); ambTarget = ambientTargets();
 }
 document.querySelectorAll("#views button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
@@ -428,6 +430,10 @@ $("#allLabels").addEventListener("change", (e) => { S.allLabels = e.target.check
 $("#autoRotate").addEventListener("change", (e) => { S.auto = e.target.checked; });
 $("#showArchived").addEventListener("change", (e) => { S.showArchived = e.target.checked; buildNodes(); ambTarget = ambientTargets(); });
 $("#closeRight").addEventListener("click", () => select(null));
+document.querySelectorAll("#waves button").forEach((b) => b.addEventListener("click", () => {
+  S.wave = Number(b.dataset.wave) || 0;
+  for (const x of document.querySelectorAll("#waves button")) x.classList.toggle("on", x === b);
+}));
 
 // ------------------------------------------------------------ side panels
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
@@ -437,14 +443,15 @@ function renderSystem() {
   const row = (k, v, na) => { const tr = el("tr"); tr.append(el("td", "", k), el("td", na ? "na" : "", v)); t.append(tr); };
   row("Obiettivo agenti", String(s.target));
   row("Configurati", `${s.configured} / ${s.target}`);
+  row("Bozza (draft)", String(s.by_status.DRAFT));
+  row("In test", String(s.by_status.TESTING));
   row("Attivi (configurazione)", String(s.by_status.ACTIVE));
-  row("Inattivi", String(s.by_status.INACTIVE));
   row("Sospesi", String(s.by_status.SUSPENDED));
   row("Archiviati", String(s.by_status.ARCHIVED));
   row("Concorrenti (runtime)", "n/d", true);
   row("Coordinatore", s.coordinator ? "assegnato" : "NESSUNO", !s.coordinator);
   row("Ledger audit", S.ledgerOk === undefined ? "…" : S.ledgerOk ? `integro (${s.ledger.entries})` : "ALTERATO", S.ledgerOk === false);
-  if (s.demo_agents) row("Agenti DEMO", String(s.demo_agents), true);
+  row("Ondata 1 / 2 / 3 / 4", ["1", "2", "3", "4"].map((w) => s.by_wave[w]).join(" / "));
   $("#hudData").textContent = `DIRECTORY: ${s.configured} agenti configurati · obiettivo ${s.target}`;
 }
 function renderDivisions() {
@@ -458,8 +465,8 @@ function renderDivisions() {
     ul.append(li);
   }
 }
-const STATUS_IT = { ACTIVE: "attivo", INACTIVE: "inattivo", SUSPENDED: "sospeso", ARCHIVED: "archiviato" };
-const NEXT = { INACTIVE: ["ACTIVE", "ARCHIVED"], ACTIVE: ["INACTIVE", "SUSPENDED", "ARCHIVED"], SUSPENDED: ["ACTIVE", "INACTIVE", "ARCHIVED"], ARCHIVED: [] };
+const STATUS_IT = { DRAFT: "bozza", TESTING: "in test", ACTIVE: "attivo", SUSPENDED: "sospeso", ARCHIVED: "archiviato" };
+const NEXT = { DRAFT: ["TESTING", "ARCHIVED"], TESTING: ["DRAFT", "ACTIVE", "ARCHIVED"], ACTIVE: ["SUSPENDED", "ARCHIVED"], SUSPENDED: ["TESTING", "ACTIVE", "ARCHIVED"], ARCHIVED: [] };
 async function select(n) {
   if (!n) { S.selected = null; $("#right").classList.add("hidden"); return; }
   $("#right").classList.remove("hidden");
@@ -474,14 +481,16 @@ async function select(n) {
   const div = S.divByKey[a.division];
   p.append(el("div", "h", div ? div.name : a.division));
   const nm = el("div", "name", a.name); p.append(nm);
-  if (a.demo) { const t = el("span", "tag demo", "DEMO"); nm.append(" ", t); }
   p.append(el("div", "id", a.id));
   p.append(el("div", "desc", a.description || "—"));
   const kv = el("table", "kv");
   const row = (k, v) => { const tr = el("tr"); tr.append(el("td", "", k), el("td", "", v)); kv.append(tr); };
   row("Specializzazione", a.specialisation || "—"); row("Stato", STATUS_IT[a.status] || a.status);
-  row("Permesso massimo", a.permission_level); row("Ruolo", a.organisational_role || "—");
-  row("Modello", a.model); row("Versione config.", String(a.version));
+  row("Permesso massimo", a.permission_level);
+  if (a.proposal_scope.length) row("Può proporre", a.proposal_scope.join(", "));
+  row("Ruolo", a.organisational_role || "—"); row("Ondata", a.wave ? String(a.wave) : "—");
+  row("Stile", a.communication_style); row("Modello", a.model);
+  row("Versione profilo", String(a.version)); row("Origine", a.source);
   row("Creato", a.created_at.slice(0, 10)); row("Aggiornato", a.updated_at.slice(0, 19).replace("T", " "));
   p.append(kv);
   if (a.capabilities.length) { p.append(el("div", "h", "Capacità")); p.append(el("div", "desc", a.capabilities.join(", "))); }
@@ -519,7 +528,7 @@ function renderCreator(a) {
   const rb = el("button", "", "Rinomina");
   rb.addEventListener("click", () => mutate(`/api/agents/${a.id}/rename`, { name: inp.value, expected_version: a.version }));
   box.append(inp, rb, el("div", "h", "Stato"));
-  for (const s of ["ACTIVE", "INACTIVE", "SUSPENDED", "ARCHIVED"]) {
+  for (const s of ["DRAFT", "TESTING", "ACTIVE", "SUSPENDED", "ARCHIVED"]) {
     const b = el("button", "", STATUS_IT[s]); b.disabled = !NEXT[a.status].includes(s);
     b.addEventListener("click", () => {
       if (s === "ARCHIVED" && !confirm(`Archiviare «${a.name}»? L'archiviazione è definitiva.`)) return;
@@ -529,7 +538,7 @@ function renderCreator(a) {
   }
   box.append(el("div", "h", "Permesso massimo"));
   const sel = el("select");
-  for (const l of ["READ", "ANALYSE", "CREATE", "PROPOSE", "EXECUTE"]) { const o = el("option", "", l); o.value = l; o.selected = l === a.permission_level; sel.append(o); }
+  for (const l of ["READ", "ANALYSE", "CREATE", "PROPOSE"]) { const o = el("option", "", l); o.value = l; o.selected = l === a.permission_level; sel.append(o); }
   const pb = el("button", "", "Applica");
   pb.addEventListener("click", () => mutate(`/api/agents/${a.id}/permission`, { level: sel.value, expected_version: a.version }));
   box.append(sel, pb);

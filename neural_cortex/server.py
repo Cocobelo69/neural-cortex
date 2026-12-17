@@ -78,7 +78,7 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int):
                 if path == "/api/relationships":
                     return self._send(200, directory.relationships())
                 if path == "/api/ledger/verify":
-                    r = directory.ledger.verify()
+                    r = directory.verify_ledger()
                     return self._send(200, {"ok": r.ok, "entries": r.entries,
                                             "first_bad_seq": r.first_bad_seq, "reason": r.reason})
                 m = _AGENT.match(path)
@@ -129,8 +129,10 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int):
                         responsibilities=b.get("responsibilities"),
                         capabilities=b.get("capabilities"),
                         permitted_tools=b.get("permitted_tools"),
+                        proposal_scope=b.get("proposal_scope"),
                         permission_level=b.get("permission_level", "READ"),
-                        model=b.get("model", "unassigned"))
+                        communication_style=b.get("communication_style", "formal"),
+                        wave=b.get("wave"), model=b.get("model", "unassigned"))
                     return self._send(201, {"agent": r.agent.to_dict(), "warnings": r.warnings})
                 if path == "/api/relationships":
                     directory.relate(actor=CREATOR, source_id=b.get("source", ""),

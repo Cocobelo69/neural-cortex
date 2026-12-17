@@ -20,7 +20,6 @@ canvas#gl:active { cursor: grabbing; }
 .h { text-transform: uppercase; letter-spacing: 0.12em; font-size: 10px; color: var(--dim); margin-bottom: 7px; }
 .tag { text-transform: none; letter-spacing: 0; font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 4px; }
 .tag.live { background: rgba(129,199,132,0.15); color: #a5d6a7; }
-.tag.demo { background: rgba(255,183,77,0.18); color: var(--warn); }
 
 .seg { display: flex; background: rgba(255,255,255,0.05); border-radius: 7px; padding: 2px; margin-bottom: 8px; }
 .seg button { flex: 1; background: none; border: 0; color: var(--dim); padding: 5px 0; border-radius: 5px; cursor: pointer; font: inherit; }
@@ -44,6 +43,7 @@ table.kv td.na { color: var(--warn); }
 .legend b { color: var(--fg); }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .dot.active { background: #8fd3ff; box-shadow: 0 0 6px #8fd3ff; }
+.dot.testing { background: #5f93ad; }
 .dot.inactive { background: #34505e; }
 .dot.suspended { background: #ffb74d; }
 .dot.empty { background: #333; border: 1px solid #555; }

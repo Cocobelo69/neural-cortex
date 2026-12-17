@@ -9,17 +9,25 @@ Design rules enforced here, each covered by tests:
   (de)activate or archive agents. An agent may *suggest* a name, which is
   recorded, but never applied by the agent.
 * Agents created from a template get a new ID, no history, no tools and the
-  lowest permission level until the creator reviews them.
-* Duplicate names are allowed but produce a warning.
+  lowest permission ceiling, as a DRAFT, until the creator reviews them.
+* Duplicate and near-duplicate names are allowed but produce a warning.
 * Every change and every refused attempt is written to the audit ledger.
 * The coordinator is an ordinary agent holding an organisational role. The
   role grants no extra permission and can be moved to another agent.
+
+Lifecycle follows Document 1: draft -> testing -> active, plus suspended and
+archived. In this prototype the creator changes status directly; in the
+roadmap, activation and permission/model changes go through the approval
+gateway (milestone 5.2), which does not exist yet.
 """
 
 from __future__ import annotations
 
+import difflib
 import json
+import re
 import sqlite3
+import threading
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -31,19 +39,22 @@ from .permissions import GRANTABLE_LEVELS, OperationClass, PermissionDecision, e
 
 CREATOR = "creator"
 
-STATUSES = ("INACTIVE", "ACTIVE", "SUSPENDED", "ARCHIVED")
+STATUSES = ("DRAFT", "TESTING", "ACTIVE", "SUSPENDED", "ARCHIVED")
 _TRANSITIONS = {
-    "INACTIVE": {"ACTIVE", "ARCHIVED"},
-    "ACTIVE": {"INACTIVE", "SUSPENDED", "ARCHIVED"},
-    "SUSPENDED": {"ACTIVE", "INACTIVE", "ARCHIVED"},
+    "DRAFT": {"TESTING", "ARCHIVED"},
+    "TESTING": {"DRAFT", "ACTIVE", "ARCHIVED"},
+    "ACTIVE": {"SUSPENDED", "ARCHIVED"},
+    "SUSPENDED": {"TESTING", "ACTIVE", "ARCHIVED"},
     "ARCHIVED": set(),
 }
-ORGANISATIONAL_ROLES = ("COORDINATOR", "AUDIT")
+ORGANISATIONAL_ROLES = ("COORDINATOR", "AUDIT", "CURATOR")
+COMMUNICATION_STYLES = ("formal", "analytical", "scientific", "exploratory", "conversational")
 RELATIONSHIP_KINDS = ("COLLABORATES", "CONSULTS", "REVIEWS", "AUDITS", "HANDS_OFF_TO")
 
 # Fields the creator may edit through ``configure``.
 CONFIGURABLE = ("specialisation", "division", "responsibilities", "description",
-                "capabilities", "permitted_tools", "model")
+                "capabilities", "permitted_tools", "model", "communication_style",
+                "proposal_scope", "wave")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS agents (
@@ -55,13 +66,16 @@ CREATE TABLE IF NOT EXISTS agents (
     description         TEXT NOT NULL,
     capabilities        TEXT NOT NULL,
     permitted_tools     TEXT NOT NULL,
+    proposal_scope      TEXT NOT NULL,
     permission_level    TEXT NOT NULL,
+    communication_style TEXT NOT NULL,
+    wave                INTEGER,
     model               TEXT NOT NULL,
     version             INTEGER NOT NULL,
     status              TEXT NOT NULL,
     organisational_role TEXT,
     template_source     TEXT,
-    demo                INTEGER NOT NULL DEFAULT 0,
+    source              TEXT NOT NULL,
     created_at          TEXT NOT NULL,
     updated_at          TEXT NOT NULL
 );
@@ -108,20 +122,23 @@ class Agent:
     description: str
     capabilities: tuple[str, ...]
     permitted_tools: tuple[str, ...]
+    proposal_scope: tuple[str, ...]
     permission_level: OperationClass
+    communication_style: str
+    wave: int | None
     model: str
     version: int
     status: str
     organisational_role: str | None
     template_source: str | None
-    demo: bool
+    source: str
     created_at: str
     updated_at: str
 
     def to_dict(self) -> dict:
         d = asdict(self)
         d["permission_level"] = self.permission_level.value
-        for k in ("responsibilities", "capabilities", "permitted_tools"):
+        for k in ("responsibilities", "capabilities", "permitted_tools", "proposal_scope"):
             d[k] = list(d[k])
         return d
 
@@ -141,6 +158,10 @@ def _clean_name(name: str) -> str:
     return name
 
 
+def _name_key(name: str) -> str:
+    return re.sub(r"[^0-9a-z]", "", name.casefold())
+
+
 def _str_list(value, field_name: str) -> tuple[str, ...]:
     if value is None:
         return ()
@@ -149,8 +170,18 @@ def _str_list(value, field_name: str) -> tuple[str, ...]:
     return tuple(v.strip() for v in value if v.strip())
 
 
+def _locked(fn):
+    """Serialise access: one SQLite connection is shared by the server's threads."""
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return fn(self, *args, **kwargs)
+    wrapper.__name__, wrapper.__doc__ = fn.__name__, fn.__doc__
+    return wrapper
+
+
 class AgentDirectory:
     def __init__(self, path: str | Path = ":memory:"):
+        self._lock = threading.RLock()
         self._conn = sqlite3.connect(str(path), isolation_level=None, check_same_thread=False)
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._conn.executescript(SCHEMA)
@@ -158,6 +189,10 @@ class AgentDirectory:
 
     def close(self) -> None:
         self._conn.close()
+
+    @_locked
+    def verify_ledger(self):
+        return self.ledger.verify()
 
     # ------------------------------------------------------------------ util
     def _tx(self):
@@ -184,20 +219,24 @@ class AgentDirectory:
             id=r[0], name=r[1], specialisation=r[2], division=r[3],
             responsibilities=tuple(json.loads(r[4])), description=r[5],
             capabilities=tuple(json.loads(r[6])), permitted_tools=tuple(json.loads(r[7])),
-            permission_level=OperationClass(r[8]), model=r[9], version=r[10], status=r[11],
-            organisational_role=r[12], template_source=r[13], demo=bool(r[14]),
-            created_at=r[15], updated_at=r[16])
+            proposal_scope=tuple(json.loads(r[8])), permission_level=OperationClass(r[9]),
+            communication_style=r[10], wave=r[11], model=r[12], version=r[13], status=r[14],
+            organisational_role=r[15], template_source=r[16], source=r[17],
+            created_at=r[18], updated_at=r[19])
 
     _COLS = ("id, name, specialisation, division, responsibilities, description, capabilities,"
-             " permitted_tools, permission_level, model, version, status, organisational_role,"
-             " template_source, demo, created_at, updated_at")
+             " permitted_tools, proposal_scope, permission_level, communication_style, wave,"
+             " model, version, status, organisational_role, template_source, source,"
+             " created_at, updated_at")
 
+    @_locked
     def get(self, agent_id: str) -> Agent:
         r = self._conn.execute(f"SELECT {self._COLS} FROM agents WHERE id = ?", (agent_id,)).fetchone()
         if r is None:
             raise DirectoryError(f"unknown agent {agent_id}")
         return self._row_to_agent(r)
 
+    @_locked
     def list(self, *, include_archived: bool = True) -> list[Agent]:
         q = f"SELECT {self._COLS} FROM agents"
         if not include_archived:
@@ -206,13 +245,18 @@ class AgentDirectory:
         return [self._row_to_agent(r) for r in self._conn.execute(q)]
 
     def _duplicate_warnings(self, name: str, exclude_id: str | None = None) -> list[str]:
-        rows = self._conn.execute(
-            "SELECT id FROM agents WHERE lower(name) = lower(?) AND status != 'ARCHIVED'"
-            " AND id IS NOT ?", (name, exclude_id)).fetchall()
-        if rows:
-            ids = ", ".join(r[0] for r in rows)
-            return [f"name '{name}' is already used by {ids}"]
-        return []
+        """Warn on duplicate or near-duplicate display names (Document 1)."""
+        key = _name_key(name)
+        out = []
+        for other_id, other in self._conn.execute(
+                "SELECT id, name FROM agents WHERE status != 'ARCHIVED' AND id IS NOT ?",
+                (exclude_id,)):
+            okey = _name_key(other)
+            if okey == key:
+                out.append(f"name '{name}' duplicates '{other}' ({other_id})")
+            elif key and okey and difflib.SequenceMatcher(None, key, okey).ratio() >= 0.88:
+                out.append(f"name '{name}' is very similar to '{other}' ({other_id})")
+        return out
 
     def _validate_division(self, division: str) -> None:
         if division not in DIVISION_KEYS:
@@ -221,12 +265,14 @@ class AgentDirectory:
     def _write(self, a: Agent) -> None:
         self._conn.execute(
             "UPDATE agents SET name=?, specialisation=?, division=?, responsibilities=?,"
-            " description=?, capabilities=?, permitted_tools=?, permission_level=?, model=?,"
+            " description=?, capabilities=?, permitted_tools=?, proposal_scope=?,"
+            " permission_level=?, communication_style=?, wave=?, model=?,"
             " version=?, status=?, organisational_role=?, updated_at=? WHERE id=?",
             (a.name, a.specialisation, a.division, json.dumps(list(a.responsibilities)),
              a.description, json.dumps(list(a.capabilities)), json.dumps(list(a.permitted_tools)),
-             a.permission_level.value, a.model, a.version, a.status, a.organisational_role,
-             a.updated_at, a.id))
+             json.dumps(list(a.proposal_scope)), a.permission_level.value,
+             a.communication_style, a.wave, a.model, a.version, a.status,
+             a.organisational_role, a.updated_at, a.id))
 
     @staticmethod
     def _bump(a: Agent, **changes) -> Agent:
@@ -240,42 +286,56 @@ class AgentDirectory:
                 f"agent {a.id} is at version {a.version}, not {expected_version}; reload and retry")
 
     # --------------------------------------------------------------- create
+    @_locked
     def create(self, *, actor: str, name: str, specialisation: str, division: str,
                description: str = "", responsibilities=None, capabilities=None,
-               permitted_tools=None, permission_level: str = "READ", model: str = "unassigned",
-               demo: bool = False, _template_source: str | None = None) -> Result:
+               permitted_tools=None, proposal_scope=None, permission_level: str = "READ",
+               communication_style: str = "formal", wave: int | None = None,
+               model: str = "unassigned", source: str = "creator",
+               _template_source: str | None = None) -> Result:
         self._require_creator(actor, "CREATE_AGENT", None)
         name = _clean_name(name)
         self._validate_division(division)
         level = OperationClass(permission_level)
         if level not in GRANTABLE_LEVELS:
             raise DirectoryError(f"{level.value} cannot be granted")
+        if communication_style not in COMMUNICATION_STYLES:
+            raise DirectoryError(f"unknown communication style {communication_style!r}")
+        if wave is not None and (not isinstance(wave, int) or not 1 <= wave <= 4):
+            raise DirectoryError("wave must be 1-4 or empty")
+        scope = _str_list(proposal_scope, "proposal_scope")
         now = _now()
         agent = Agent(
             id="agt_" + uuid.uuid4().hex, name=name, specialisation=specialisation.strip(),
             division=division, responsibilities=_str_list(responsibilities, "responsibilities"),
             description=description.strip(), capabilities=_str_list(capabilities, "capabilities"),
-            permitted_tools=_str_list(permitted_tools, "permitted_tools"), permission_level=level,
-            model=model, version=1, status="INACTIVE", organisational_role=None,
-            template_source=_template_source, demo=demo, created_at=now, updated_at=now)
+            permitted_tools=_str_list(permitted_tools, "permitted_tools"), proposal_scope=scope,
+            permission_level=level, communication_style=communication_style, wave=wave,
+            model=model, version=1, status="DRAFT", organisational_role=None,
+            template_source=_template_source, source=source, created_at=now, updated_at=now)
         warnings = self._duplicate_warnings(name)
+        if scope and level is not OperationClass.PROPOSE:
+            warnings.append("proposal scope has no effect below a PROPOSE ceiling")
         with self._tx():
             self._conn.execute(
-                f"INSERT INTO agents({self._COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                f"INSERT INTO agents({self._COLS}) VALUES ({','.join('?' * 20)})",
                 (agent.id, agent.name, agent.specialisation, agent.division,
                  json.dumps(list(agent.responsibilities)), agent.description,
                  json.dumps(list(agent.capabilities)), json.dumps(list(agent.permitted_tools)),
-                 agent.permission_level.value, agent.model, agent.version, agent.status,
-                 None, agent.template_source, int(demo), now, now))
+                 json.dumps(list(scope)), agent.permission_level.value, communication_style,
+                 wave, agent.model, agent.version, agent.status, None, agent.template_source,
+                 source, now, now))
             self.ledger.append(actor=actor, action="CREATE_AGENT", subject_id=agent.id,
                                payload={"agent": agent.to_dict(), "warnings": warnings})
         return Result(agent, warnings)
 
+    @_locked
     def create_from_template(self, *, actor: str, template_id: str, name: str) -> Result:
         """New agent with a new ID, copying only the template's role definition.
 
         Not copied: history, name suggestions, relationships, permitted tools,
-        permission level (reset to READ), status (INACTIVE), organisational role.
+        proposal scope, permission ceiling (reset to READ), status (DRAFT),
+        organisational role, wave.
         """
         self._require_creator(actor, "CREATE_FROM_TEMPLATE", template_id)
         t = self.get(template_id)
@@ -283,12 +343,13 @@ class AgentDirectory:
                           division=t.division, description=t.description,
                           responsibilities=list(t.responsibilities),
                           capabilities=list(t.capabilities), permitted_tools=[],
-                          permission_level="READ", model=t.model, demo=t.demo,
-                          _template_source=t.id)
+                          permission_level="READ", communication_style=t.communication_style,
+                          model=t.model, source=f"template:{t.id}", _template_source=t.id)
         res.warnings.append("permissions and tools were not copied; review them before activation")
         return res
 
     # --------------------------------------------------------------- change
+    @_locked
     def rename(self, *, actor: str, agent_id: str, new_name: str,
                expected_version: int | None = None) -> Result:
         self._require_creator(actor, "RENAME", agent_id)
@@ -305,6 +366,7 @@ class AgentDirectory:
                                payload={"from": a.name, "to": new_name, "version": b.version})
         return Result(b, warnings)
 
+    @_locked
     def configure(self, *, actor: str, agent_id: str, changes: dict,
                   expected_version: int | None = None) -> Result:
         self._require_creator(actor, "CONFIGURE", agent_id)
@@ -313,10 +375,18 @@ class AgentDirectory:
             raise DirectoryError(f"not configurable here: {sorted(unknown)}")
         clean: dict = {}
         for k, v in changes.items():
-            if k in ("responsibilities", "capabilities", "permitted_tools"):
+            if k in ("responsibilities", "capabilities", "permitted_tools", "proposal_scope"):
                 clean[k] = _str_list(v, k)
             elif k == "division":
                 self._validate_division(v)
+                clean[k] = v
+            elif k == "wave":
+                if v is not None and (not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= 4):
+                    raise DirectoryError("wave must be 1-4 or empty")
+                clean[k] = v
+            elif k == "communication_style":
+                if v not in COMMUNICATION_STYLES:
+                    raise DirectoryError(f"unknown communication style {v!r}")
                 clean[k] = v
             else:
                 if not isinstance(v, str):
@@ -336,6 +406,7 @@ class AgentDirectory:
                 "version": b.version})
         return Result(b)
 
+    @_locked
     def set_permission_level(self, *, actor: str, agent_id: str, level: str,
                              expected_version: int | None = None) -> Result:
         self._require_creator(actor, "SET_PERMISSION", agent_id)
@@ -354,6 +425,7 @@ class AgentDirectory:
                                         "version": b.version})
         return Result(b)
 
+    @_locked
     def set_status(self, *, actor: str, agent_id: str, status: str,
                    expected_version: int | None = None) -> Result:
         self._require_creator(actor, "SET_STATUS", agent_id)
@@ -375,6 +447,7 @@ class AgentDirectory:
                                payload={"from": a.status, "to": status, "version": b.version})
         return Result(b, warnings)
 
+    @_locked
     def assign_role(self, *, actor: str, agent_id: str, role: str) -> Result:
         """Give an organisational role to an agent, taking it from any current holder.
 
@@ -399,12 +472,14 @@ class AgentDirectory:
                                payload={"role": role, "previous_holder": prev[0] if prev else None})
         return Result(b)
 
+    @_locked
     def role_holder(self, role: str) -> Agent | None:
         r = self._conn.execute(f"SELECT {self._COLS} FROM agents WHERE organisational_role = ?",
                                (role,)).fetchone()
         return self._row_to_agent(r) if r else None
 
     # ---------------------------------------------------------- suggestions
+    @_locked
     def suggest_name(self, *, actor: str, agent_id: str, name: str) -> None:
         """Any agent (or the creator) may suggest a name. It is never applied automatically."""
         name = _clean_name(name)
@@ -416,6 +491,7 @@ class AgentDirectory:
             self.ledger.append(actor=actor, action="SUGGEST_NAME", subject_id=agent_id,
                                payload={"name": name})
 
+    @_locked
     def name_suggestions(self, agent_id: str) -> list[dict]:
         return [{"suggested_by": r[0], "name": r[1], "created_at": r[2]}
                 for r in self._conn.execute(
@@ -423,6 +499,7 @@ class AgentDirectory:
                     " WHERE agent_id = ? ORDER BY seq", (agent_id,))]
 
     # -------------------------------------------------------- relationships
+    @_locked
     def relate(self, *, actor: str, source_id: str, target_id: str, kind: str) -> None:
         self._require_creator(actor, "RELATE", source_id)
         if kind not in RELATIONSHIP_KINDS:
@@ -438,20 +515,26 @@ class AgentDirectory:
             self.ledger.append(actor=actor, action="RELATE", subject_id=source_id,
                                payload={"target": target_id, "kind": kind})
 
+    @_locked
     def relationships(self) -> list[dict]:
         return [{"source": r[0], "target": r[1], "kind": r[2]} for r in self._conn.execute(
             "SELECT source_id, target_id, kind FROM relationships ORDER BY created_at")]
 
     # ------------------------------------------------------------- queries
-    def check_permission(self, agent_id: str, operation: str) -> PermissionDecision:
+    @_locked
+    def check_permission(self, agent_id: str, operation: str,
+                         action_type: str | None = None) -> PermissionDecision:
         a = self.get(agent_id)
         return evaluate(agent_status=a.status, permission_level=a.permission_level,
-                        operation=OperationClass(operation))
+                        operation=OperationClass(operation), action_type=action_type,
+                        proposal_scope=a.proposal_scope)
 
+    @_locked
     def history(self, agent_id: str) -> list[dict]:
         return [{"seq": e.seq, "ts": e.ts, "actor": e.actor, "action": e.action,
                  "payload": e.payload} for e in self.ledger.entries(agent_id)]
 
+    @_locked
     def summary(self, *, target: int = 250) -> dict:
         agents = self.list()
         by_status: dict[str, int] = {s: 0 for s in STATUSES}
@@ -462,10 +545,12 @@ class AgentDirectory:
             "target": target,
             "configured": configured,
             "by_status": by_status,
-            "demo_agents": sum(1 for a in agents if a.demo and a.status != "ARCHIVED"),
+            "by_wave": {str(w): sum(1 for a in agents if a.wave == w and a.status != "ARCHIVED")
+                        for w in (1, 2, 3, 4)},
             "coordinator": (self.role_holder("COORDINATOR").id
                             if self.role_holder("COORDINATOR") else None),
             "audit": self.role_holder("AUDIT").id if self.role_holder("AUDIT") else None,
+            "curator": self.role_holder("CURATOR").id if self.role_holder("CURATOR") else None,
             # No runtime exists yet, so there is no live activity to report.
             "runtime": {"connected": False, "concurrent_agents": None,
                         "note": "runtime/orchestrator not built yet: no live activity data"},
