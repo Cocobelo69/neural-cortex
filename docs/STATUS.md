@@ -71,7 +71,7 @@ compatibili: rieseguire `init`.
 | doc3-rev3-amendment.md | Doc. 3 Rev. 3: bootstrap degli scanner, provenienza dei checksum (M1–M4) |
 | doc6-rev4-amendment.md | Doc. 6 Rev. 4: milestone 5.7, vista 3D live |
 | hardware.md | Raccomandazione hardware con specifiche |
-| G0-decisions.md | Registro G0 non trovato: elenco delle decisioni mancanti, nessuna firma |
+| G0-decisions.md | Registro G0 (consistency check del 16 dic) riconciliato con le Rev. 3: 2 risposte, 25 aperte, nessuna firma |
 | migration-plan.md | Dal prototipo alla produzione: riusare, adattare, sostituire |
 | github-options.md | Opzioni GitHub (push in attesa del tuo via) |
 

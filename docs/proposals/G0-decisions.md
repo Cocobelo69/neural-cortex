@@ -1,80 +1,90 @@
-# Cancello G0: decisioni e approvazioni mancanti
+# Cancello G0: registro delle decisioni, riconciliato
 
-17 dicembre 2026 · **Bozza di lavoro dell'assistente [A].** G0 **non** è approvato e nessuna
-riga di questo documento porta una firma.
+17 dicembre 2026 · **Documento di lavoro dell'assistente [A].** G0 **non** è approvato.
+Nessuna decisione risulta firmata: la colonna "Firmata" è "no" per tutte.
 
-## Il registro esiste?
+**Fonte:** "NEURAL CORTEX — Revision 2: Consistency Check" (16 dic 2026), caricata dal creatore
+il 17 dic. Contiene il registro D01–D27. La bozza precedente di questo file, scritta prima di
+averlo, è stata sostituita. Gli ID qui sotto sono quelli del registro.
 
-I Documenti 1 (Δ1.22) e 6 (Δ6.09) dicono che G0 usa il "registro consolidato delle
-decisioni" contenuto nella **Revision 2 consistency check**. Ho cercato quel documento:
+## Il registro è indietro di un giorno
 
-- tra i sei PDF caricati il 17 dicembre;
-- nei file del progetto e negli upload di questo thread.
+La consistency check è del 16 dicembre. Il 17 dicembre sono uscite le Revisioni 3 dei
+Documenti 1, 4 e 6 (Quinta Legge, Δ1.23–Δ1.27, Δ4.14, Δ6.12), che il registro non vede. Ne
+seguono tre aggiornamenti:
 
-**Non l'ho trovato.** Nessuno dei sei documenti ne riporta il contenuto. Restano due
-possibilità:
+1. **D02 risulta risposta.** Il Doc. 1, Δ1.27, registra la Terza Legge riformulata "come
+   adottata da te il 17 dicembre 2026". Manca la firma.
+2. **La Quinta Legge non ha una riga nel registro.** È stata emessa da te (Doc. 1, Δ1.23–Δ1.26).
+   La aggiungo come R01, già decisa.
+3. **Tra i fatti condivisi mancano tre voci:**
+   - la Quinta Legge;
+   - i test di onestà sotto pressione in G2;
+   - le milestone, che passerebbero a 5.1–5.7 se approvi la Rev. 4 del Doc. 6.
 
-1. Esiste ma non è stato caricato. In quel caso serve caricarlo e questa bozza va confrontata
-   con il registro.
-2. Non è mai stato prodotto. In quel caso questa bozza può diventare il registro, dopo la tua
-   revisione. Le firme restano tue: le dai con la chiave hardware, quando esisterà (5.2), oppure
-   per iscritto nel frattempo.
+## Stato di ogni decisione
 
-## Decisioni già registrate nei documenti
+| ID | Decisione | Default [A] del registro | Stato al 17 dic | Firmata |
+|---|---|---|---|---|
+| D01 | Leggi applicate nel codice, fuori dai modelli | Approvare | Aperta | no |
+| D02 | Terza Legge riformulata | Adottare | **Risposta**: adottata da te il 17 dic (Doc. 1 Δ1.27) | no |
+| D03 | Modelli cloud, locali o ibridi | Prima il cloud, locali opzionali nello Stage 2 | Aperta | no |
+| D04 | Voce locale (Piper) o cloud | Prima locale | Aperta | no |
+| D05 | Host dello Stage 1 | Una macchina Linux | Aperta. **Fatto nuovo:** il tuo Mac è un M5 con 16 GB, che non basta come host. Consiglio un host Linux dedicato con 64 GB e il Mac come postazione del creatore ([hardware.md](hardware.md)) | no |
+| D06 | Budget mensile e tetto per i modelli cloud | Li fissi tu | Aperta | no |
+| D07 | Uso personale o commerciale | Nessun default | Aperta | no |
+| D08 | Divisione C nell'Ondata 4 con API ufficiali, oppure eliminarla | Tenerla per ultima | Aperta | no |
+| D09 | Ricerca web e GitHub dal vivo per il Doc. 2 | — | **Risposta** il 16 dic, secondo il registro | no |
+| D10 | LiteLLM o gateway interno | Decidere in 5.4 | Aperta. Il registro la rinvia a 5.4: va firmato il rinvio | no |
+| D11 | Temporal o checkpoint PostgreSQL | Checkpoint PostgreSQL | Aperta | no |
+| D12 | Scanner su release scaricate, in macchina isolata | Approvare per 5.1 | Aperta. Vedi N01 | no |
+| D13 | Ollama solo su localhost, oppure llama.cpp | Uno dei due, mai esposto | Aperta | no |
+| D14 | Cancello di ammissione obbligatorio | Approvare | Aperta | no |
+| D15 | Acquistare due chiavi hardware | Approvare | Aperta | no |
+| D16 | Approvare l'Ondata 1 (9 agenti) | Approvare | Aperta | no |
+| D17 | Nomi degli agenti dell'Ondata 1 | Nella Directory | Aperta | no |
+| D18 | Adottare subito red-team, redazione, backup cifrati, parsing | Approvare | Aperta | no |
+| D19 | Browser automation e notebook dopo i test delle sandbox | Dall'Ondata 3 | Aperta | no |
+| D20 | Confermare robotica, analisi video e voce sempre in ascolto come rifiutate | Confermare | Aperta | no |
+| D21 | Ore di lavoro a settimana | Circa 20 | Aperta | no |
+| D22 | Obiettivi di perdita dati e tempo di ripristino | Ledger 1 ora, altri dati 24 ore | Aperta | no |
+| D23 | Gruppo minimo k per la Divisione C | Con la valutazione d'impatto, prima dell'Ondata 4 | Aperta | no |
+| D24 | Dove tenere l'escrow offline delle chiavi | Due luoghi separati sotto il tuo controllo | Aperta | no |
+| D25 | Scadenza dei token e limite giornaliero di approvazioni | 15 minuti; il limite dopo l'Ondata 1 | Aperta | no |
+| D26 | Acquistare il dispositivo di arresto di emergenza | Approvare | Aperta | no |
+| D27 | Firmare il progetto della fondazione (G0) | Dopo D01–D26 | Aperta | no |
 
-| # | Decisione | Fonte | Stato registrato |
+**Totale:** 2 risposte (D02, D09), 25 aperte, 0 firmate.
+
+## Decisioni già prese fuori dal registro
+
+| ID | Decisione | Fonte | Stato |
 |---|---|---|---|
-| R1 | Quinta Legge, lealtà verso il creatore, come da tuo testo | Doc. 1 Rev. 3, Δ1.23–Δ1.26 | Emessa da te il 17 dic |
-| R2 | Terza Legge riformulata | Doc. 1 Rev. 3, Δ1.27 | Registrata il 17 dic |
+| R01 | Quinta Legge, lealtà verso il creatore | Doc. 1 Rev. 3, Δ1.23–Δ1.26 | Emessa da te il 17 dic |
+| R02 | GitHub: repository privato con PR | Questo thread, 17 dic | Eseguita: [PR 1](https://github.com/Cocobelo69/neural-cortex/pull/1) |
 
-## Decisioni prese in questo thread, ma non firmate
+## Nuove decisioni proposte, da aggiungere al registro
 
-| # | Decisione | Data | Stato |
+| ID | Decisione | Fonte | Stato |
 |---|---|---|---|
-| T1 | GitHub: repository privato con pull request (Cocobelo69/neural-cortex creato da te) | 17 dic | Scelta fatta. Push in attesa del tuo via |
-| T2 | Significato di "250 agenti": capacità o agenti configurati | 17 dic | Rinviata da te ("decido più avanti") |
+| N01 | Adottare la Rev. 3 del Doc. 3: bootstrap degli scanner, metodi di provenienza M1–M4, versioni degli scanner da fissare | [doc3-rev3-amendment.md](doc3-rev3-amendment.md) | Aperta |
+| N02 | Adottare la Rev. 4 del Doc. 6: milestone 5.7 per la vista 3D, prima di G1 oppure in Fase 6 | [doc6-rev4-amendment.md](doc6-rev4-amendment.md) | Aperta |
+| N03 | Approvare il piano di migrazione da prototipo a produzione | [migration-plan.md](migration-plan.md) | Aperta |
+| N04 | Significato di "250 agenti": capacità oppure agenti configurati | Direttiva contro Doc. 4. G3 dice "41 unless merged" | **Rinviata da te** il 17 dic. Va chiusa prima di G3 |
 
-## Decisioni aperte nei Documenti 1–6
+## Differenze tra la consistency check e i fatti verificati oggi
 
-| # | Decisione | Fonte | Note |
-|---|---|---|---|
-| D1 | Leggi applicate nel codice come principio fondante | Doc. 1 | |
-| D2 | Modelli cloud, locali o ibridi | Doc. 1 | Determina lo Stage 2 e i costi |
-| D3 | Voce locale (Piper) o cloud | Doc. 1, 2 | Serve solo dall'Ondata 2 |
-| D4 | Hardware, sistema operativo e budget mensile | Doc. 1, 2, 6 | Vedi [hardware.md](hardware.md) |
-| D5 | Uso personale o commerciale | Doc. 1, 2 | Decide quali licenze contano |
-| D6 | Divisione social per ultima, solo con API ufficiali | Doc. 1 | Collegata a D17 |
-| D7 | Autorizzare la ricerca web e GitHub dal vivo per il Doc. 2 | Doc. 1 | I Doc. 2 e 3 esistono, ma non c'è un'autorizzazione registrata |
-| D8 | LiteLLM o un gateway dei modelli interno | Doc. 2 | Il Doc. 6 la rinvia a 5.4 |
-| D9 | Temporal da subito o checkpoint PostgreSQL fino allo Stage 3 | Doc. 2 | Cambia la verifica di provenienza di Temporal |
-| D10 | Autorizzare il Doc. 3 e gli scanner in ambiente isolato | Doc. 2, 3 | |
-| D11 | Ollama solo su localhost, oppure llama.cpp server | Doc. 3 | 9 advisory aperti su Ollama |
-| D12 | Cancello di ammissione obbligatorio | Doc. 3 | |
-| D13 | Autorizzare una macchina usa e getta isolata per gli scanner | Doc. 3 | |
-| D14 | Acquistare due chiavi di sicurezza hardware | Doc. 3, 6 | |
-| D15 | Approvare l'Ondata 1: 9 agenti | Doc. 4 | |
-| D16 | Nomi degli agenti dell'Ondata 1 | Doc. 4 | Si possono dare nella Directory |
-| D17 | Divisione C nell'Ondata 4, oppure eliminarla | Doc. 4 | |
-| D18 | Adottare subito red-team, redazione dei dati personali, backup cifrati, parsing documenti | Doc. 5 | |
-| D19 | Browser automation e notebook solo dopo i test delle sandbox | Doc. 5 | |
-| D20 | Confermare le tre capacità rifiutate | Doc. 5 | |
-| D21 | Firmare il progetto della fondazione (G0) | Doc. 6 | Richiede D1–D20 e D22–D26 |
-| D22 | Ore settimanali: confermare circa 20 o indicare la tua cifra | Doc. 6 | |
-| D23 | Host dello Stage 1: Linux, oppure Mac più host Linux | Doc. 6 | Uguale a D4 |
-| D24 | Tetto mensile per i modelli cloud | Doc. 6 | |
+- **NATS.** Il registro dice "releases unsigned". Il 17 dic ho verificato che i tag sorgente
+  sono firmati PGP; i binari restano senza firma. Correzione proposta in Doc. 3, Δ3.12.
+- **OpenBao.** Il registro dice "solo pseudo-versioni Go". Su GitHub esistono tag di rilascio
+  (v2.7.3), anche se non firmati. Correzione proposta in Doc. 3, Δ3.12.
+- **Tempi.** Se approvi N02, il fatto condiviso "45–59 settimane, primo uso 23–29" diventa
+  47–62 e 25–32.
 
-## Nuove decisioni proposte oggi
+## Che cosa serve per aprire G0
 
-| # | Decisione | Fonte |
-|---|---|---|
-| D25 | Adottare la Rev. 3 del Doc. 3: bootstrap degli scanner, metodi di provenienza M1–M4, versioni degli scanner | [doc3-rev3-amendment.md](doc3-rev3-amendment.md) |
-| D26 | Adottare la Rev. 4 del Doc. 6: milestone 5.7 per la vista 3D, prima di G1 o in Fase 6 | [doc6-rev4-amendment.md](doc6-rev4-amendment.md) |
-| D27 | Approvare il piano di migrazione da prototipo a produzione | [migration-plan.md](migration-plan.md) |
-| D28 | Risolvere T2, il significato di 250, prima dell'Ondata 4 o di G3. G3 dice "41 unless merged" | Directive vs Doc. 4 |
+Servono una risposta e una firma su D01, D03–D08 e D10–D27. Servono anche la firma su D02 e
+D09 e una decisione su N01–N03, se vuoi includerle in G0.
 
-## Incongruenze da chiudere prima della firma
-
-- **Conteggio delle modifiche nel Doc. 1.** L'introduzione della Rev. 3 dice "4 modifiche", ma
-  il registro elenca anche Δ1.27.
-- **Ambito del Doc. 6.** Copre Doc. 1–6, ma la consistency check che dovrebbe consolidarli non
-  c'è.
+N04 si può lasciare aperta fino a G3. Le firme si danno per iscritto finché le chiavi hardware
+non esistono: le chiavi arrivano con la milestone 5.2, che viene dopo G0.
