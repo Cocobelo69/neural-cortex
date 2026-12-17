@@ -487,6 +487,9 @@ class Runtime:
             "SELECT COUNT(*) FROM tasks WHERE state='outcome_unknown'").fetchone()[0]
         checks.append({"name": "outcome unknown", "ok": unknown == 0,
                        "detail": f"{unknown} task(s) need your reconciliation"})
+        in_error = sorted(a for a, st in self.agent_states().items() if st == "error")
+        checks.append({"name": "agents in error", "ok": not in_error,
+                       "detail": f"{len(in_error)} agent(s) in error state" if in_error else "none"})
         ru = resource.getrusage(resource.RUSAGE_SELF)
         load = os.getloadavg() if hasattr(os, "getloadavg") else (None, None, None)
         errors = self._conn.execute(

@@ -11,7 +11,7 @@
 <div id="labels"></div>
 
 <aside id="left" class="panel">
-  <div class="brand">NEURAL CORTEX <span class="ver">v0.1 prototipo</span></div>
+  <div class="brand">NEURAL CORTEX <span class="ver">v0.3 prototipo</span></div>
 
   <div class="section">
     <div class="h">Vista</div>
@@ -48,11 +48,34 @@
     <div><i class="dot suspended"></i> sospeso</div>
     <div><i class="dot empty"></i> slot non configurato (su 250)</div>
     <div><i class="line"></i> relazione configurata, non messaggi</div>
+    <div><i class="dot pulse"></i> impulso = messaggio reale del runtime</div>
+    <div><i class="dot err"></i> errore (runtime)</div>
     <div class="note">La nube di particelle di sfondo è <b>illustrativa</b>.
       Nodi, colori di stato e linee vengono dalla Agent Directory
       (41 ruoli del Documento 4; linee = coppie «works most with»).
       Il runtime degli agenti non esiste ancora: nessuna attività live viene mostrata.</div>
   </div>
+</aside>
+
+<aside id="live" class="panel hidden">
+  <div class="h">Attività live <span class="tag live">runtime stub · dati reali</span></div>
+  <div class="note">Agenti stub senza modello linguistico: task, messaggi e stati sono reali e
+    registrati nel ledger. Ogni impulso luminoso corrisponde a un messaggio memorizzato.</div>
+  <div class="section"><div class="h">Salute del sistema</div><div id="healthBox"></div>
+    <div class="chk" id="stateCounts"></div></div>
+  <div class="section"><div class="h">Task</div><ol id="taskList"></ol>
+    <div id="taskForm" class="hidden">
+      <input id="taskTitle" placeholder="Titolo del task" maxlength="120">
+      <select id="taskPreset">
+        <option value="Backend engineer|Test engineer|Code reviewer">Backend → Test → Code review</option>
+        <option value="Technical documentation researcher">Ricerca documentazione</option>
+        <option value="Dependency auditor">Audit delle dipendenze</option>
+        <option value="SOFTWARE">Qualsiasi agente Software</option>
+      </select>
+      <button id="taskSubmit">Invia task</button>
+    </div></div>
+  <div class="section"><div class="h">Messaggi (ultimo minuto)</div><ol id="msgList"></ol></div>
+  <div class="section"><div class="h">Avvisi ed errori</div><ol id="eventList"></ol></div>
 </aside>
 
 <aside id="right" class="panel hidden">

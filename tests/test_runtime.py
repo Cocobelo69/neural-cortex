@@ -141,6 +141,18 @@ class TaskTests(RuntimeBase):
         self.assertEqual(act["agent_states"][self.ids["backend"]], "error")
         self.assertIn("error", [m["type"] for m in act["messages"]])
         self.assertTrue(any(e["level"] == "ERROR" for e in act["events"]))
+        h = self.rt.health()
+        self.assertEqual(h["status"], "degraded")
+        self.assertFalse([c for c in h["checks"] if c["name"] == "agents in error"][0]["ok"])
+
+    def test_error_state_clears_when_agent_completes_new_task(self):
+        self.rt.submit_task(actor=CREATOR, title="[fail] broken", pipeline=["Backend engineer"])
+        self.rt.tick()
+        self.rt.submit_task(actor=CREATOR, title="ok", pipeline=["Backend engineer"], work_units=1)
+        self.rt.tick()
+        self.rt.tick()
+        self.assertNotEqual(self.rt.activity()["agent_states"][self.ids["backend"]], "error")
+        self.assertEqual(self.rt.health()["status"], "ok")
 
     def test_side_effect_task_past_deadline_is_outcome_unknown_not_retried(self):
         t = self.rt.submit_task(actor=CREATOR, title="deploy", pipeline=["Backend engineer"],

@@ -80,3 +80,29 @@ table.kv td.na { color: var(--warn); }
 
 #toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: rgba(20,24,30,0.95);
   border: 1px solid var(--line); padding: 7px 14px; border-radius: 7px; z-index: 5; }
+
+#live { right: 14px; width: 300px; z-index: 2; }
+#right { z-index: 4; }
+#live .note { color: var(--dim); font-size: 11px; margin-bottom: 6px; }
+#live ol { list-style: none; margin: 0; padding: 0; }
+#live li { margin: 4px 0; font-size: 11px; color: var(--fg); }
+#live li.empty { color: var(--dim); }
+#live .tt { color: #fff; }
+#live .tm { color: var(--dim); }
+#live .bar { height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; margin-top: 3px; }
+#live .bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+#live .task.failed .bar i, #live .task.outcome_unknown .bar i { background: #ff6b5b; }
+#live .task.done .bar i { background: #81c784; }
+#live .mt { font-weight: 500; }
+#live .mt.result { color: #81c784; } #live .mt.error { color: #ff6b5b; } #live .mt.task { color: var(--accent); }
+#live .mid { color: var(--dim); font-family: ui-monospace, Menlo, monospace; font-size: 10px; }
+#live .ev.ERROR { color: #ff8a80; } #live .ev.WARN { color: var(--warn); }
+.hstat { font-weight: 600; margin-bottom: 4px; } .hstat.ok { color: #a5d6a7; } .hstat.degraded { color: var(--warn); }
+.chk { font-size: 11px; color: var(--dim); margin: 2px 0; } .chk.ok b { color: #a5d6a7; font-weight: 500; } .chk.bad b { color: #ff8a80; font-weight: 500; }
+#taskForm input, #taskForm select { width: 100%; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--line);
+  border-radius: 5px; padding: 5px 7px; font: inherit; margin: 6px 0 0; }
+#taskForm button { background: rgba(143,211,255,0.12); color: var(--accent); border: 1px solid rgba(143,211,255,0.3);
+  border-radius: 5px; padding: 4px 9px; cursor: pointer; font: inherit; margin-top: 6px; }
+#hud .ok { color: #a5d6a7; }
+.dot.pulse { background: #fff; box-shadow: 0 0 6px #bfe6ff; }
+.dot.err { background: #ff4d40; }

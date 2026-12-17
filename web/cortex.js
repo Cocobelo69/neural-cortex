@@ -73,6 +73,9 @@ const S = {
   yaw: 1.15, pitch: 0.22, dist: 6.2, distTarget: 6.2, auto: true, allLabels: false, showArchived: false,
   token: sessionStorage.getItem("nc-token") || "", creator: false,
   mvp: null, W: 1, H: 1, t0: performance.now(),
+  // Live data from the stub runtime (/api/activity). Empty when no runtime is attached.
+  act: { connected: false, states: {}, msgs: [], tasks: [], events: [], cursor: 0, offset: 0, rt: {} },
+  health: null,
 };
 
 // -------------------------------------------------------------------- GL
@@ -253,7 +256,12 @@ function layoutNodes() {
 
 const nodeBatch = makeBatch(TARGET * 2);
 const edgeBatch = makeBatch(4000);
-upload(nodeBatch); upload(edgeBatch);
+const msgBatch = makeBatch(2000);
+const pulseBatch = makeBatch(500);
+upload(nodeBatch); upload(edgeBatch); upload(msgBatch); upload(pulseBatch);
+const MSG_TTL = 10, PULSE_S = 1.4;
+const MSG_COLOR = { task: [0.75, 0.9, 1], result: [0.5, 1, 0.6], error: [1, 0.3, 0.25],
+  finding: [1, 0.85, 0.4], objection: [1, 0.6, 0.2], proposal: [0.9, 0.6, 1], status: [0.8, 0.8, 0.8] };
 
 function neighbours(id) {
   const s = new Set();
@@ -269,6 +277,10 @@ function nodeStyle(n, nb) {
   if (a.status === "SUSPENDED") { c = [1, 0.72, 0.3]; s = 11; }
   if (a.status === "ARCHIVED") { c = [0.4, 0.4, 0.4]; al = 0.35; s = 7; }
   if (a.organisational_role) s += 5;
+  const rs = S.act.connected ? S.act.states[a.id] : undefined;   // real runtime state
+  if (rs === "active") { c = base.map((v) => Math.min(1, v * 1.25)); s += 4 + 3 * Math.sin(performance.now() / 160); }
+  else if (rs === "idle") { c = base; }
+  else if (rs === "error") { c = [1, 0.22, 0.2]; s += 3; }
   if (S.hidden.has(a.division)) al = 0.06;
   if (S.wave && a.wave !== S.wave) al *= 0.12;
   if (S.selected) {
@@ -337,6 +349,31 @@ function frame(now) {
     gl.drawArrays(gl.LINES, 0, bind(edgeBatch, e));
   }
 
+  // live message pathways (real messages from the stub runtime)
+  let pe = 0, pp = 0;
+  if (S.act.connected && S.act.msgs.length) {
+    const nowS = Date.now() / 1000 + S.act.offset;
+    for (const m of S.act.msgs) {
+      const age = nowS - m.created_at;
+      const a = idx.get(m.sender), b = idx.get(m.recipient);
+      if (age > MSG_TTL || a === undefined || b === undefined || pe >= 1998) continue;
+      const pa = S.nodes[a].pos, pb = S.nodes[b].pos, col = MSG_COLOR[m.type] || [1, 1, 1];
+      const al = 0.95 * (1 - age / MSG_TTL);
+      msgBatch.pos.set(pa, pe * 3); msgBatch.col.set([...col, al], pe * 4); pe++;
+      msgBatch.pos.set(pb, pe * 3); msgBatch.col.set([...col, al], pe * 4); pe++;
+      if (age < PULSE_S && pp < 500) {               // one pulse = one stored message
+        const f = Math.max(0, age) / PULSE_S;
+        pulseBatch.pos.set([pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f, pa[2] + (pb[2] - pa[2]) * f], pp * 3);
+        pulseBatch.col.set([...col, 1], pp * 4); pulseBatch.size[pp] = 9; pp++;
+      }
+    }
+  }
+  if (pe) {
+    upload(msgBatch, ["pos", "col"]);
+    gl.uniform1f(U.uJitter, 0); gl.uniform1f(U.uLine, 1);
+    gl.drawArrays(gl.LINES, 0, bind(msgBatch, pe));
+  }
+
   // nodes (real)
   S.nodes.forEach((n, i) => {
     const st = nodeStyle(n, nb);
@@ -345,6 +382,12 @@ function frame(now) {
   upload(nodeBatch, ["pos", "col", "size"]);
   gl.uniform1f(U.uJitter, 0); gl.uniform1f(U.uLine, 0);
   gl.drawArrays(gl.POINTS, 0, bind(nodeBatch, S.nodes.length));
+
+  if (pp) {
+    upload(pulseBatch, ["pos", "col", "size"]);
+    gl.uniform1f(U.uJitter, 0); gl.uniform1f(U.uLine, 0);
+    gl.drawArrays(gl.POINTS, 0, bind(pulseBatch, pp));
+  }
 
   drawLabels(nb);
   requestAnimationFrame(frame);
@@ -448,7 +491,12 @@ function renderSystem() {
   row("Attivi (configurazione)", String(s.by_status.ACTIVE));
   row("Sospesi", String(s.by_status.SUSPENDED));
   row("Archiviati", String(s.by_status.ARCHIVED));
-  row("Concorrenti (runtime)", "n/d", true);
+  const r = s.runtime || {};
+  if (r.connected) {
+    row("Capacità directory", String(r.capacity));
+    row("Attivi (runtime stub)", String(r.active_agents));
+    row("Concorrenti ora", `${r.concurrent_agents} / max ${r.max_concurrency}`);
+  } else row("Concorrenti (runtime)", "n/d", true);
   row("Coordinatore", s.coordinator ? "assegnato" : "NESSUNO", !s.coordinator);
   row("Ledger audit", S.ledgerOk === undefined ? "…" : S.ledgerOk ? `integro (${s.ledger.entries})` : "ALTERATO", S.ledgerOk === false);
   row("Ondata 1 / 2 / 3 / 4", ["1", "2", "3", "4"].map((w) => s.by_wave[w]).join(" / "));
@@ -563,11 +611,11 @@ async function mutate(path, body) {
 let toastTimer;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 4200); }
 $("#creatorBtn").addEventListener("click", () => {
-  if (S.creator) { S.creator = false; $("#creatorBtn").textContent = "Modalità creatore"; return S.selected && renderCreator(S.agents.find((a) => a.id === S.selected)); }
+  if (S.creator) { S.creator = false; $("#creatorBtn").textContent = "Modalità creatore"; renderLive(); return S.selected && renderCreator(S.agents.find((a) => a.id === S.selected)); }
   const t = prompt("Token del creatore (file data/creator.token). Resta solo in questa scheda.", S.token);
   if (!t) return;
   S.token = t.trim(); sessionStorage.setItem("nc-token", S.token); S.creator = true;
-  $("#creatorBtn").textContent = "Esci da modalità creatore";
+  $("#creatorBtn").textContent = "Esci da modalità creatore"; renderLive();
   if (S.selected) renderCreator(S.agents.find((a) => a.id === S.selected));
 });
 
@@ -582,6 +630,68 @@ async function load() {
   renderSystem();
 }
 
+// ------------------------------------------------------- live activity
+function nameOf(id) { const a = S.agents.find((x) => x.id === id); return a ? a.name : id === "creator" ? "creatore" : id.slice(0, 10); }
+const TASK_IT = { queued: "in coda", running: "in esecuzione", done: "completato", failed: "fallito", outcome_unknown: "esito sconosciuto" };
+const RS_IT = { active: "attivo", idle: "inattivo", suspended: "sospeso", unavailable: "non disponibile", error: "errore" };
+async function pollActivity() {
+  const a = await api(`/api/activity?since=${S.act.cursor}`);
+  if (!a.runtime) { S.act.connected = false; renderLive(); return; }
+  S.act.connected = true;
+  S.act.offset = a.now - Date.now() / 1000;
+  S.act.states = a.agent_states; S.act.tasks = a.tasks; S.act.events = a.events; S.act.rt = a.agent_runtime;
+  S.act.cursor = Math.max(S.act.cursor, a.cursor);
+  const known = new Set(S.act.msgs.map((m) => m.msg_id));
+  for (const m of a.messages) if (!known.has(m.msg_id)) S.act.msgs.push(m);
+  S.act.msgs = S.act.msgs.filter((m) => a.now - m.created_at < 60);
+  renderLive();
+}
+async function pollHealth() { if (S.act.connected) { S.health = await api("/api/health"); renderLive(); } }
+function renderLive() {
+  const hud = $("#hudRuntime");
+  if (!S.act.connected) { hud.textContent = "RUNTIME: non collegato"; hud.className = "warn"; $("#live").classList.add("hidden"); return; }
+  hud.textContent = "RUNTIME: stub collegato · dati reali"; hud.className = "ok";
+  $("#live").classList.remove("hidden");
+  const h = S.health, hb = $("#healthBox"); hb.replaceChildren();
+  if (h) {
+    hb.append(el("div", "hstat " + h.status, h.status === "ok" ? "Sistema: OK" : "Sistema: DEGRADATO"));
+    for (const c of h.checks) { const d = el("div", "chk " + (c.ok ? "ok" : "bad")); d.append(el("b", "", (c.ok ? "✓ " : "✗ ") + c.name), " · " + c.detail); hb.append(d); }
+    const p = h.process;
+    hb.append(el("div", "chk", `CPU processo ${p.cpu_user_s}s utente / ${p.cpu_system_s}s sistema · RSS max ${p.max_rss_mb} MB · carico ${p.load_1m === null ? "n/d" : p.load_1m.toFixed(2)}`));
+    hb.append(el("div", "chk", `Coda: ${h.queued_tasks} · errori 5 min: ${h.errors_5min} · avvisi 5 min: ${h.warnings_5min}`));
+  }
+  const counts = {}; for (const v of Object.values(S.act.states)) counts[v] = (counts[v] || 0) + 1;
+  $("#stateCounts").textContent = Object.entries(RS_IT).map(([k, v]) => `${v} ${counts[k] || 0}`).join(" · ");
+  const tl = $("#taskList"); tl.replaceChildren();
+  for (const t of S.act.tasks.slice(0, 8)) {
+    const li = el("li", "task " + t.state);
+    li.append(el("div", "tt", `${t.title} · passo ${t.step + 1}/${t.pipeline.length}`),
+      el("div", "tm", `${TASK_IT[t.state]} · ${t.assigned_to ? nameOf(t.assigned_to) : t.capability}`));
+    const bar = el("div", "bar"), fill = el("i"); fill.style.width = Math.round(t.progress * 100) + "%"; bar.append(fill); li.append(bar);
+    tl.append(li);
+  }
+  if (!S.act.tasks.length) tl.append(el("li", "empty", "Nessun task recente."));
+  const ml = $("#msgList"); ml.replaceChildren();
+  for (const m of S.act.msgs.slice(-8).reverse()) {
+    const li = el("li"); li.append(el("b", "mt " + m.type, m.type), ` ${nameOf(m.sender)} → ${nameOf(m.recipient)}`, el("span", "mid", ` ${m.msg_id.slice(4, 12)} · ledger #${m.ledger_seq}`));
+    ml.append(li);
+  }
+  if (!S.act.msgs.length) ml.append(el("li", "empty", "Nessun messaggio nell'ultimo minuto."));
+  const ev = $("#eventList"); ev.replaceChildren();
+  for (const e of S.act.events.slice(0, 6)) ev.append(el("li", "ev " + e.level, `${e.level} · ${e.source === "runtime" ? "runtime" : nameOf(e.source)}: ${e.message}`));
+  if (!S.act.events.length) ev.append(el("li", "empty", "Nessun avviso."));
+  $("#taskForm").classList.toggle("hidden", !S.creator);
+}
+$("#taskSubmit").addEventListener("click", async () => {
+  const preset = $("#taskPreset").value;
+  if (!preset) { toast("Scegli un tipo di task."); return; }
+  try {
+    await api("/api/tasks", { title: $("#taskTitle").value || "Task di prova", pipeline: preset.split("|"), work_units: 6 });
+    toast("Task inviato e registrato nel ledger.");
+    $("#taskTitle").value = "";
+  } catch (e) { toast("Rifiutato: " + e.message); }
+});
+
 resize();
 load().then(() => {
   const q = new URLSearchParams(location.search); // e.g. ?view=divisions&labels=1
@@ -593,3 +703,5 @@ load().then(() => {
 })
   .catch((e) => { document.body.textContent = "Impossibile caricare la Directory: " + e.message; });
 setInterval(() => load().catch(() => { $("#hudData").textContent = "DIRECTORY: connessione persa"; }), 5000);
+setInterval(() => pollActivity().catch(() => { $("#hudRuntime").textContent = "RUNTIME: connessione persa"; $("#hudRuntime").className = "warn"; }), 1000);
+setInterval(() => pollHealth().catch(() => {}), 3000);
