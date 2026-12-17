@@ -281,6 +281,7 @@ function nodeStyle(n, nb) {
   if (rs === "active") { c = base.map((v) => Math.min(1, v * 1.25)); s += 4 + 3 * Math.sin(performance.now() / 160); }
   else if (rs === "idle") { c = base; }
   else if (rs === "error") { c = [1, 0.22, 0.2]; s += 3; }
+  else if (rs === "stopped") { c = [0.45, 0.55, 0.75]; }
   if (S.hidden.has(a.division)) al = 0.06;
   if (S.wave && a.wave !== S.wave) al *= 0.12;
   if (S.selected) {
@@ -632,6 +633,10 @@ async function load() {
     api("/api/divisions"), api("/api/agents"), api("/api/relationships"), api("/api/summary"), api("/api/ledger/verify"),
     api("/api/models"), api("/api/usage/creator")]);
   S.models = models; S.cusage = cusage;
+  S.ready = await api("/api/readiness");
+  const st = S.ready.emergency_stop;
+  $("#hudEnv").textContent = (st && st.stopped ? "ARRESTO DI EMERGENZA ATTIVO · " : "")
+    + `SVILUPPO · non pronto per la produzione (${S.ready.substitutes} sostituti)`;
   const newSig = JSON.stringify([agents.map((a) => a.id + a.version), rels.length]);
   S.divisions = divs; S.divByKey = Object.fromEntries(divs.map((d) => [d.key, d]));
   S.agents = agents; S.rels = rels; S.summary = summary; S.ledgerOk = ver.ok;
@@ -700,6 +705,13 @@ $("#taskSubmit").addEventListener("click", async () => {
     $("#taskTitle").value = "";
   } catch (e) { toast("Rifiutato: " + e.message); }
 });
+
+for (const [id, path, msg] of [["#estopBtn", "/api/emergency-stop", "Arresto di emergenza attivato."],
+  ["#resumeBtn", "/api/emergency-resume", "Ripresa registrata nel ledger."]]) {
+  $(id).addEventListener("click", async () => {
+    try { await api(path, { reason: "dalla console" }); toast(msg); load(); } catch (e) { toast("Rifiutato: " + e.message); }
+  });
+}
 
 resize();
 load().then(() => {

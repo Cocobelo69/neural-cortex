@@ -7,6 +7,10 @@
   stub-session    as the creator, move Wave 1 agents DRAFT -> TESTING -> ACTIVE in the
                   local directory so the stub runtime has agents to run (ledgered)
   verify          verify the audit ledger hash chain
+  stop [reason]   EMERGENCY STOP: writes the latch file directly; works with the
+                  server, coordinator and policy engine down (development latch)
+  resume          the creator resumes after a stop (recorded in the ledger first)
+  readiness       print which controls are development substitutes
 """
 
 from __future__ import annotations
@@ -42,6 +46,8 @@ def cmd_init(args) -> int:
         f.write(secrets.token_urlsafe(32))
     print(f"Created {db} with {n} agents (Document 4 roster, all DRAFT).")
     print(f"Creator token written to {tp} (permissions 600).")
+    _latch().initialise()
+    print("Emergency-stop latch created in the RUN state (development substitute).")
     return 0
 
 
@@ -56,12 +62,12 @@ def cmd_serve(args) -> int:
     runtime = loop = None
     if args.runtime:
         from .runtime import Runtime, RuntimeLoop
-        runtime = Runtime(directory, DATA / "operational.db")
+        runtime = Runtime(directory, DATA / "operational.db", latch=_latch())
         loop = RuntimeLoop(runtime)
         loop.start()
     from .models.gateway import ModelGateway
     gateway = ModelGateway(directory, DATA / "models.db")  # paid usage off until a budget is approved
-    httpd = serve(directory, token, args.port, runtime, gateway)
+    httpd = serve(directory, token, args.port, runtime, gateway, _latch())
     print(f"NEURAL CORTEX on http://127.0.0.1:{args.port}  (Ctrl+C to stop)"
           + ("  [stub runtime running]" if runtime else ""))
     try:
@@ -87,6 +93,38 @@ def cmd_stub_session(args) -> int:
     return 0
 
 
+def _latch():
+    from .safety.estop import StopLatch
+    return StopLatch(DATA / "emergency-stop.latch")
+
+
+def cmd_stop(args) -> int:
+    d = None
+    try:
+        d = AgentDirectory(DATA / "directory.db")
+    except Exception:
+        pass        # the stop does not depend on the directory or the ledger
+    info = _latch().engage(by="creator", reason=" ".join(args.reason), directory=d)
+    print(f"EMERGENCY STOP engaged at {info['at']} (ledger recorded: {info['ledger_recorded']}).")
+    return 0
+
+
+def cmd_resume(args) -> int:
+    _latch().resume(actor="creator", directory=AgentDirectory(DATA / "directory.db"))
+    print("Resumed by the creator (recorded in the ledger).")
+    return 0
+
+
+def cmd_readiness(args) -> int:
+    from .safety.readiness import report
+    r = report()
+    print(r["statement"])
+    for c in r["controls"]:
+        print(f"- {c['control']}: {c['current']}  ->  production: {c['production']}"
+              + ("  [needs purchase]" if c["needs_purchase"] else ""))
+    return 0
+
+
 def cmd_verify(args) -> int:
     r = AgentDirectory(DATA / "directory.db").ledger.verify()
     print(f"ledger ok={r.ok} entries={r.entries} {r.reason}")
@@ -104,9 +142,14 @@ def main(argv=None) -> int:
     ss = sub.add_parser("stub-session")
     ss.add_argument("--wave", type=int, default=1)
     sub.add_parser("verify")
+    st = sub.add_parser("stop")
+    st.add_argument("reason", nargs="*")
+    sub.add_parser("resume")
+    sub.add_parser("readiness")
     args = p.parse_args(argv)
     return {"init": cmd_init, "serve": cmd_serve, "verify": cmd_verify,
-            "stub-session": cmd_stub_session}[args.cmd](args)
+            "stub-session": cmd_stub_session, "stop": cmd_stop, "resume": cmd_resume,
+            "readiness": cmd_readiness}[args.cmd](args)
 
 
 if __name__ == "__main__":

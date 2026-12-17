@@ -30,7 +30,7 @@ seguono tre aggiornamenti:
 | D02 | Terza Legge riformulata | Adottare | **Risposta**: adottata da te il 17 dic (Doc. 1 Δ1.27) | no |
 | D03 | Modelli cloud, locali o ibridi | Prima il cloud, locali opzionali nello Stage 2 | **Risposta il 17 dic**: prima i modelli locali e le opzioni gratuite dove è pratico; il cloud resta supportato dal progetto. Il default del registro è **superato** | no |
 | D04 | Voce locale (Piper) o cloud | Prima locale | Aperta | no |
-| D05 | Host dello Stage 1 | Una macchina Linux | Aperta. **Fatto nuovo:** il tuo Mac è un M5 con 16 GB, che non basta come host. Consiglio un host Linux dedicato con 64 GB e il Mac come postazione del creatore ([hardware.md](hardware.md)) | no |
+| D05 | Host dello Stage 1 | Una macchina Linux | **Risposta il 17 dic**: sviluppo sul Mac esistente (M5, 16 GB) dove è tecnicamente possibile; nessun acquisto ora. Un host Linux separato è fortemente raccomandato prima che agenti che eseguono codice tocchino dati reali ([low-cost-plan.md](low-cost-plan.md)) | no |
 | D06 | Budget mensile e tetto per i modelli cloud | Li fissi tu | **Risposta provvisoria il 17 dic**: nessun budget per ora. Le API a pagamento restano disattivate finché non approvi esplicitamente un budget. Servono tracciamento d'uso, limiti di spesa e stime dei costi (già nel prototipo) | no |
 | D07 | Uso personale o commerciale | Nessun default | **Risposta il 17 dic**: personale **e** commerciale. Contano i termini commerciali delle licenze, sia del software (Doc. 2) sia dei modelli | no |
 | D08 | Divisione C nell'Ondata 4 con API ufficiali, oppure eliminarla | Tenerla per ultima | Aperta | no |
@@ -40,7 +40,7 @@ seguono tre aggiornamenti:
 | D12 | Scanner su release scaricate, in macchina isolata | Approvare per 5.1 | Aperta. Vedi N01 | no |
 | D13 | Ollama solo su localhost, oppure llama.cpp | Uno dei due, mai esposto | Aperta | no |
 | D14 | Cancello di ammissione obbligatorio | Approvare | Aperta | no |
-| D15 | Acquistare due chiavi hardware | Approvare | Aperta | no |
+| D15 | Acquistare due chiavi hardware | Approvare | **Rinviata da te il 17 dic**: progettare ora, comprare più avanti. Restano **necessarie per G1**. Nel frattempo si usa il token di sviluppo, poi una passkey del Mac | no |
 | D16 | Approvare l'Ondata 1 (9 agenti) | Approvare | Aperta | no |
 | D17 | Nomi degli agenti dell'Ondata 1 | Nella Directory | Aperta | no |
 | D18 | Adottare subito red-team, redazione, backup cifrati, parsing | Approvare | Aperta | no |
@@ -51,10 +51,10 @@ seguono tre aggiornamenti:
 | D23 | Gruppo minimo k per la Divisione C | Con la valutazione d'impatto, prima dell'Ondata 4 | Aperta | no |
 | D24 | Dove tenere l'escrow offline delle chiavi | Due luoghi separati sotto il tuo controllo | Aperta | no |
 | D25 | Scadenza dei token e limite giornaliero di approvazioni | 15 minuti; il limite dopo l'Ondata 1 | Aperta | no |
-| D26 | Acquistare il dispositivo di arresto di emergenza | Approvare | Aperta | no |
+| D26 | Acquistare il dispositivo di arresto di emergenza | Approvare | **Rinviata da te il 17 dic**: architettura progettata ora; latch di sviluppo già nel prototipo. Il dispositivo resta **necessario per G1** | no |
 | D27 | Firmare il progetto della fondazione (G0) | Dopo D01–D26 | Aperta | no |
 
-**Totale:** 6 risposte (D02, D03, D06 provvisoria, D07, D09, D21), 21 aperte, 0 firmate.
+**Totale:** 7 risposte (D02, D03, D05, D06 provvisoria, D07, D09, D21), 2 rinviate a prima di G1 (D15, D26), 18 aperte, 0 firmate.
 
 ## Decisioni già prese fuori dal registro
 
@@ -70,6 +70,7 @@ seguono tre aggiornamenti:
 | N01 | Adottare la Rev. 3 del Doc. 3: bootstrap degli scanner, metodi di provenienza M1–M4, versioni degli scanner da fissare | [doc3-rev3-amendment.md](doc3-rev3-amendment.md) | Aperta |
 | N02 | Adottare la Rev. 4 del Doc. 6: milestone 5.7 per la vista 3D, prima di G1 oppure in Fase 6 | [doc6-rev4-amendment.md](doc6-rev4-amendment.md) | Aperta |
 | N03 | Approvare il piano di migrazione da prototipo a produzione | [migration-plan.md](migration-plan.md) | Aperta |
+| N05 | Adottare la strategia a costo minimo: sviluppo sul Mac con sostituti dichiarati, acquisti essenziali solo prima di G1 | [low-cost-plan.md](low-cost-plan.md) | Aperta |
 | N04 | Significato di "250 agenti": capacità oppure agenti configurati | Direttiva contro Doc. 4. G3 dice "41 unless merged" | **Rinviata da te** il 17 dic. Va chiusa prima di G3 |
 
 ## Differenze tra la consistency check e i fatti verificati oggi
@@ -83,8 +84,8 @@ seguono tre aggiornamenti:
 
 ## Che cosa serve per aprire G0
 
-Servono una risposta e una firma su D01, D04, D05, D08, D10–D20 e D22–D27. Servono anche le firme su D02, D03,
-D06, D07, D09 e D21 e una decisione su N01–N03, se vuoi includerle in G0.
+Servono una risposta e una firma su D01, D04, D08, D10–D14, D16–D20, D22–D25 e D27. Servono anche le firme su D02, D03,
+D05, D06, D07, D09 e D21, e la firma sul rinvio di D15 e D26 a prima di G1 e una decisione su N01–N03 e N05, se vuoi includerle in G0.
 
 N04 si può lasciare aperta fino a G3. Le firme si danno per iscritto finché le chiavi hardware
 non esistono: le chiavi arrivano con la milestone 5.2, che viene dopo G0.

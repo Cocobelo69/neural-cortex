@@ -125,8 +125,10 @@ def _locked(fn):
 
 class Runtime:
     def __init__(self, directory: AgentDirectory, path: str | Path = ":memory:",
-                 settings: Settings | None = None, clock=time.time):
+                 settings: Settings | None = None, clock=time.time, latch=None):
         self.d = directory
+        self.latch = latch          # emergency-stop latch (development substitute) or None
+        self._stop_announced = False
         self.s = settings or Settings()
         self.clock = clock
         self._lock = threading.RLock()
@@ -194,6 +196,8 @@ class Runtime:
              priority: str = "normal", claims: list | None = None) -> dict:
         """Validate, audit, then store one message. Returns the stored message."""
         claims = claims or []
+        if self._stopped():
+            raise RuntimeError_("emergency stop engaged: no messages are sent")
         if type not in MESSAGE_TYPES:
             raise RuntimeError_(f"unknown message type {type!r}")
         if priority not in PRIORITIES:
@@ -298,6 +302,10 @@ class Runtime:
         """One step of the runtime: heartbeats, supervision, routing, stub work."""
         now = self.clock()
         self.last_tick = now
+        if self._stopped():
+            self._halt()
+            return
+        self._stop_announced = False
         active = [a for a in self.d.list(include_archived=False) if a.status == "ACTIVE"]
         active_ids = {a.id for a in active}
         for a in active:
@@ -343,6 +351,18 @@ class Runtime:
         for r in self._conn.execute(
                 "SELECT task_id FROM tasks WHERE state='running' ORDER BY created_at").fetchall():
             self._work(self._task(r[0]), coord)
+
+    def _stopped(self) -> bool:
+        return self.latch is not None and self.latch.stopped()
+
+    def _halt(self) -> None:
+        """Emergency stop: hand back every running task, route nothing, send nothing."""
+        for r in self._conn.execute("SELECT task_id FROM tasks WHERE state='running'").fetchall():
+            self._give_back(self._task(r[0]), "emergency stop")
+        if not self._stop_announced:
+            self._event("ERROR", "runtime", "EMERGENCY STOP engaged: no routing, no work, "
+                        "no messages until the creator resumes")
+            self._stop_announced = True
 
     def _give_back(self, t: dict, reason: str) -> None:
         agent = t["assigned_to"]
@@ -410,7 +430,11 @@ class Runtime:
         """idle, active (busy), suspended, unavailable or error, for every agent."""
         now = self.clock()
         out = {}
+        halted = self._stopped()
         for a in self.d.list():
+            if halted and a.status == "ACTIVE":
+                out[a.id] = "stopped"
+                continue
             if a.status == "SUSPENDED":
                 out[a.id] = "suspended"
                 continue
@@ -487,6 +511,11 @@ class Runtime:
             "SELECT COUNT(*) FROM tasks WHERE state='outcome_unknown'").fetchone()[0]
         checks.append({"name": "outcome unknown", "ok": unknown == 0,
                        "detail": f"{unknown} task(s) need your reconciliation"})
+        if self.latch is not None:
+            st = self.latch.status()
+            checks.append({"name": "emergency stop", "ok": not st["stopped"],
+                           "detail": ("ENGAGED: " + st["reason"]) if st["stopped"]
+                           else "released (development latch, not the production device)"})
         in_error = sorted(a for a, st in self.agent_states().items() if st == "error")
         checks.append({"name": "agents in error", "ok": not in_error,
                        "detail": f"{len(in_error)} agent(s) in error state" if in_error else "none"})

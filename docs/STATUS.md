@@ -36,9 +36,12 @@ del control plane con OPA (milestone 5.2).
 | Visualizzazione 3D WebGL | sì | verificata manualmente | 3 viste, filtro per ondata, profilo, cronologia, controlli del creatore |
 | Gateway dei modelli (solo politica e contabilità, nessuna chiamata reale) | sì | sì | prima locale, poi gratuito, poi a pagamento; pagamento disattivato senza budget approvato; modelli esterni disattivati finché non li abiliti; licenze non commerciali rifiutate; limiti mensili e per agente; stime dei costi; tutto nel ledger |
 | Statistica del tuo uso (D21) | sì | sì | stima dal ledger: sessioni, giorni, ore; conta solo le azioni registrate |
+| Arresto di emergenza di sviluppo (latch su file, fail-closed, indipendente dal coordinatore) | sì | sì | `python3 -m neural_cortex stop` / `resume`; NON è il dispositivo di produzione |
+| Autenticazione a livelli (dev-token → passkey → chiave FIDO2) | sì (solo dev-token) | sì | ogni risultato dichiara il livello; mai "produzione" sotto le chiavi hardware |
+| Rapporto di prontezza (`/api/readiness`, `readiness`) | sì | sì | 12 sostituti dichiarati; banner "SVILUPPO" nell'interfaccia |
 | Vista collegata all'attività reale | sì | verificata manualmente | impulsi = messaggi memorizzati; stati dei nodi; pannello live; JavaScript senza test automatici |
 
-**Test: 82 su 82 passati** (`python3 -m unittest discover -s tests -t .`).
+**Test: 93 su 93 passati** (`python3 -m unittest discover -s tests -t .`).
 Verifica manuale con Chrome headless (rendering software): screenshot delle tre viste,
 clic reale su un nodo, rinomina, passaggio DRAFT → TESTING, rifiuto di una versione
 obsoleta, filtro ondata 1, nessun errore in console né nel server.
@@ -75,7 +78,8 @@ compatibili: rieseguire `init`.
 | hardware.md | Raccomandazione hardware con specifiche |
 | G0-decisions.md | Registro G0 (consistency check del 16 dic) riconciliato con le Rev. 3: 2 risposte, 25 aperte, nessuna firma |
 | migration-plan.md | Dal prototipo alla produzione: riusare, adattare, sostituire |
-| github-options.md | Opzioni GitHub (push in attesa del tuo via) |
+| github-options.md | Opzioni GitHub (eseguita: PR 1) |
+| low-cost-plan.md | Strategia a costo minimo: Mac, software libero, acquisti essenziali solo prima di G1 |
 
 ## 7. Decisioni richieste al creatore
 

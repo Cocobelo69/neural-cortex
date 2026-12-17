@@ -73,6 +73,8 @@
         <option value="SOFTWARE">Qualsiasi agente Software</option>
       </select>
       <button id="taskSubmit">Invia task</button>
+      <button id="estopBtn" class="danger">Arresto di emergenza</button>
+      <button id="resumeBtn">Riprendi</button>
     </div></div>
   <div class="section"><div class="h">Messaggi (ultimo minuto)</div><ol id="msgList"></ol></div>
   <div class="section"><div class="h">Avvisi ed errori</div><ol id="eventList"></ol></div>
@@ -91,6 +93,7 @@
 <div id="hud">
   <span id="hudData">DIRECTORY: …</span>
   <span id="hudRuntime" class="warn">RUNTIME: non collegato</span>
+  <span id="hudEnv" class="warn">SVILUPPO · non pronto per la produzione</span>
   <button id="creatorBtn">Modalità creatore</button>
 </div>
 <div id="toast" class="hidden"></div>

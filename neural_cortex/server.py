@@ -21,6 +21,8 @@ from pathlib import Path
 from .directory import CREATOR, AgentDirectory, AuthorizationError, DirectoryError
 from .directory.divisions import DIVISIONS
 from .runtime import Runtime, RuntimeError_
+from .safety.auth import Authenticator, DevTokenAuthenticator
+from .safety.readiness import report as readiness_report
 from .usage_stats import creator_usage
 
 WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
@@ -28,7 +30,9 @@ _AGENT = re.compile(r"^/api/agents/(agt_[0-9a-f]{32})(?:/([a-z-]+))?$")
 
 
 def make_handler(directory: AgentDirectory, creator_token: str, port: int,
-                 runtime: Runtime | None = None, gateway=None):
+                 runtime: Runtime | None = None, gateway=None, latch=None,
+                 authenticator: Authenticator | None = None):
+    auth = authenticator or DevTokenAuthenticator(creator_token)
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
@@ -97,6 +101,12 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int,
                         return self._send(200, {"gateway": None})
                     return self._send(200, {"policy": gateway.policy(), "models": gateway.models(),
                                             "usage": gateway.usage_report()})
+                if path == "/api/readiness":
+                    return self._send(200, readiness_report(
+                        auth=auth.describe() if hasattr(auth, "describe") else None,
+                        estop=None if latch is None else {**latch.status(),
+                                                          "kind": "development latch",
+                                                          "production_ready": False}))
                 if path == "/api/usage/creator":
                     return self._send(200, creator_usage(directory.ledger_entries()))
                 if path == "/api/divisions":
@@ -142,12 +152,22 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int,
         def do_POST(self):
             if not self._host_ok():
                 return
-            token = self.headers.get("X-Creator-Token", "")
-            if not hmac.compare_digest(token.encode(), creator_token.encode()):
+            who = auth.verify(self.headers)
+            if who is None:
                 return self._send(HTTPStatus.UNAUTHORIZED, {"error": "creator token required"})
             path = self.path.split("?", 1)[0]
             try:
                 b = self._body()
+                if path == "/api/emergency-stop":
+                    if latch is None:
+                        return self._send(409, {"error": "no emergency-stop latch configured"})
+                    return self._send(200, latch.engage(by=CREATOR, reason=b.get("reason", ""),
+                                                        directory=directory))
+                if path == "/api/emergency-resume":
+                    if latch is None:
+                        return self._send(409, {"error": "no emergency-stop latch configured"})
+                    latch.resume(actor=CREATOR, directory=directory)
+                    return self._send(200, latch.status())
                 ev = b.get("expected_version")
                 if path == "/api/agents":
                     r = directory.create(
@@ -211,7 +231,8 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int,
 
 
 def serve(directory: AgentDirectory, creator_token: str, port: int = 8250,
-          runtime: Runtime | None = None, gateway=None) -> ThreadingHTTPServer:
+          runtime: Runtime | None = None, gateway=None, latch=None) -> ThreadingHTTPServer:
     httpd = ThreadingHTTPServer(("127.0.0.1", port),
-                                make_handler(directory, creator_token, port, runtime, gateway))
+                                make_handler(directory, creator_token, port, runtime, gateway,
+                                             latch))
     return httpd

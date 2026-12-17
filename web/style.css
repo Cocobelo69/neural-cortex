@@ -106,3 +106,5 @@ table.kv td.na { color: var(--warn); }
 #hud .ok { color: #a5d6a7; }
 .dot.pulse { background: #fff; box-shadow: 0 0 6px #bfe6ff; }
 .dot.err { background: #ff4d40; }
+
+button.danger { background: #5a1414; border-color: #a33; color: #fdd; }

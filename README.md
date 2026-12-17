@@ -16,6 +16,9 @@ python3 -m neural_cortex stub-session   # attiva i 9 agenti dell'ondata 1 come a
 python3 -m neural_cortex serve --runtime  # come sopra, con il runtime stub: task, messaggi e stati reali
 python3 -m unittest discover -s tests -t .
 python3 -m neural_cortex verify         # verifica la catena del ledger
+python3 -m neural_cortex stop [motivo]  # ARRESTO DI EMERGENZA (latch di sviluppo; funziona anche a server spento)
+python3 -m neural_cortex resume         # solo il creatore, registrato nel ledger
+python3 -m neural_cortex readiness      # elenca i sostituti di sviluppo: nulla è pronto per la produzione
 ```
 
 `init` carica il roster del Documento 4 (3 ruoli condivisi + 38 specialisti, tutti in
@@ -38,7 +41,8 @@ abilita rinomina, stato e permesso massimo.
 | `neural_cortex/runtime/runtime.py` | Runtime stub: task, messaggi, stati, salute (agenti senza modello linguistico) |
 | `neural_cortex/models/gateway.py` | Gateway dei modelli: priorità locale, API a pagamento disattivate senza budget, uso e limiti di spesa |
 | `neural_cortex/usage_stats.py` | Statistica dell'uso del creatore dal ledger |
-| `tests/` | 82 test unittest |
+| `neural_cortex/safety/` | Arresto di emergenza di sviluppo, livelli di autenticazione, rapporto di prontezza |
+| `tests/` | 93 test unittest |
 | `docs/proposals/` | Revisioni proposte dei Doc. 3 e 6, hardware, G0, migrazione, GitHub |
 | `docs/STATUS.md` | Cosa è fatto, cosa è testato, cosa manca, decisioni aperte |
 | `docs/HANDOVER.md` | Valutazione dei Documenti 1–6 |

@@ -1,5 +1,9 @@
 # Raccomandazione hardware per lo Stage 1
 
+> **Aggiornamento del 17 dicembre:** il budget è limitato e la strategia di acquisto è ora in
+> [low-cost-plan.md](low-cost-plan.md). Qui resta l'analisi tecnica. L'host dedicato da 64 GB
+> non è più una raccomandazione d'acquisto: è un upgrade opzionale.
+
 17 dicembre 2026 · **Raccomandazione dell'assistente [A], non approvata.** Nessun acquisto
 e nessuna installazione. I prezzi vengono dal Documento 6: sono approssimativi e non li ho
 verificati sui listini attuali.

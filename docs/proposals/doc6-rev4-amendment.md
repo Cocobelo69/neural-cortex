@@ -64,6 +64,30 @@ The prototype written on 17 Dec 2026 (standard-library Python, SQLite, raw WebGL
 installs nothing and stays outside the gates. It satisfies no milestone and is not deployed.
 Its use for 5.7 is described in the migration plan.
 
+## Low-cost, incremental hardware path [C, A] Δ6.18
+Requested by the creator on 17 Dec 2026 [C]: develop on the creator's existing Mac (M5,
+16 GB), prioritise free software and local models, keep paid APIs disabled until a budget is
+approved, and postpone hardware purchases. Proposed handling [A]:
+
+- Phase 5 milestones may be built and exercised on the creator's Mac, with services in a
+  Linux VM (free software). Every development substitute is declared on screen and in a
+  readiness report, and is never represented as production-ready.
+- Exit tests that need hardware (5.2: hardware keys, emergency-stop device, emergency stop
+  unreachable) run first against the development substitutes (local token or platform passkey,
+  file latch). They **must be re-run on the real hardware before G1**.
+- The production architecture, the Five Laws, the permission ladder and creator authority do
+  not change.
+
+## Gate G1 (addition) Δ6.19
+Before G1: two FIDO2 hardware keys, the emergency-stop device and offline escrow media are
+in place, and the hardware-dependent 5.2 exit tests pass on them. A separate Linux host is
+strongly recommended before any code-running agent handles real data or access.
+
+## Costs (addition) Δ6.20
+The minimum path becomes €0 until G1. Essential purchases before G1 are estimated at about
+€40–200 (unverified, lower if the creator already owns suitable devices). The 64 GB host and
+the GPU host become optional upgrades.
+
 ## Decisions for you, Sir (added) Δ6.17
 - Approve milestone 5.7 and its place after 5.5 and 5.6, or move the view to Phase 6 alongside
   Wave 1 (this keeps Phase 5 at 19–23 weeks but leaves G1 without a live view).
@@ -78,3 +102,6 @@ Its use for 5.7 is described in the migration plan.
 | Δ6.15 | Gate tests | G1 includes the 5.7 exit tests | Consistency |
 | Δ6.16 | Phase 5 | Status of the pre-G0 prototype stated | Precision |
 | Δ6.17 | Decisions | Two decisions added | Consistency |
+| Δ6.18 | Phase 5 | Development on the creator's Mac with declared substitutes; hardware exit tests re-run before G1 | Sequencing |
+| Δ6.19 | Gate tests | G1 requires the hardware keys, stop device and escrow media in place | Consistency |
+| Δ6.20 | Costs | Minimum path €0 until G1; essential and optional purchases separated | Precision |

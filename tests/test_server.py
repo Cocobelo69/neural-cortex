@@ -7,7 +7,7 @@ from neural_cortex.directory import AgentDirectory
 from neural_cortex.seed import seed_roster
 from neural_cortex.server import serve
 
-TOKEN = "test-token-123"
+TOKEN = "test-token-0123456789abcdef0123456789abcdef"
 
 
 class ServerTests(unittest.TestCase):
@@ -136,6 +136,18 @@ class RuntimeServerTests(unittest.TestCase):
         self.assertEqual(s, 200)
         self.assertFalse(b["policy"]["paid_enabled"])
         self.assertIsNone(b["usage"]["budget_eur"])
+
+    def test_readiness_endpoint_never_production(self):
+        s, b = self.req("GET", "/api/readiness")
+        self.assertEqual(s, 200)
+        self.assertFalse(b["production_ready"])
+        self.assertEqual(b["auth"]["level"], "dev-token")
+
+    def test_emergency_stop_endpoint_needs_token(self):
+        s, _ = self.req("POST", "/api/emergency-stop", {"reason": "x"})
+        self.assertEqual(s, 401)
+        s, _ = self.req("POST", "/api/emergency-stop", {"reason": "x"}, token=TOKEN)
+        self.assertEqual(s, 409)        # this test server has no latch configured
 
     def test_creator_usage_endpoint(self):
         s, b = self.req("GET", "/api/usage/creator")
