@@ -55,6 +55,24 @@ indica che un Mac da solo blocca gli agenti che eseguono codice dall'Ondata 1.
   altrove. Servono per approvazioni, arresto e firma dei checkpoint.
 - **Supporto offline per l'escrow delle chiavi**: due chiavette cifrate, in due luoghi diversi.
 
+## Aggiornamento: il tuo Mac (M5, 16 GB), 17 dicembre 2026
+
+Con 16 GB il Mac **non basta come host dello Stage 1**, nemmeno nell'opzione B:
+- gVisor non gira su macOS;
+- due PostgreSQL, Langfuse, OPA, NATS, OpenBao e la VM di scansione, insieme al tuo uso
+  normale, superano 16 GB.
+
+**Raccomandazione aggiornata [A]:**
+- Il Mac resta la **postazione del creatore**: console nel browser, chiavi hardware e revisione.
+  Il prototipo attuale gira anche sul Mac, perché usa solo Python e un browser.
+- Tutti i servizi della Fase 5 vanno su **un host Linux dedicato** (opzione A), con 64 GB
+  consigliati e 32 GB minimi.
+- L'opzione B ("piccolo host" da €400–800) non conviene più. Quell'host dovrebbe portare comunque
+  quasi tutto il carico, quindi gli servirebbero le specifiche dell'opzione A.
+- Il dispositivo di arresto e le 2 chiavi hardware restano necessari.
+
+Serve solo prima della milestone 5.1, cioè dopo G0. Nessun acquisto ora.
+
 ## Da sapere prima di decidere
 
 - Possiedi già una macchina Linux o un PC adatto, oppure un Mac? Con quanta RAM?
