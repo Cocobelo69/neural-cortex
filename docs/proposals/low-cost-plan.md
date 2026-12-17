@@ -76,7 +76,7 @@ dell'assistente e non li ho verificati.
 | Voce | Quando serve | Tipo | Costo stimato | Alternativa a €0 |
 |---|---|---|---|---|
 | 2 chiavi di sicurezza FIDO2 | Prima di G1 | **Essenziale** | €40–120 per due chiavi solo FIDO2 (non serve il modello più costoso) | Nessuna per la produzione |
-| Dispositivo di arresto di emergenza | Prima di G1 | **Essenziale** | €20–80 per un piccolo computer a scheda singola | Un vecchio computer o telefono che già possiedi, se c'è |
+| Dispositivo di arresto di emergenza | Prima di G1 | **Essenziale** | **€0: il tuo MacBook Air 2017** (proposta del 17 dic) | — |
 | 2 chiavette USB per l'escrow offline | Prima di G1 | **Essenziale** | €0–20 | Chiavette che già possiedi |
 | Disco per i backup | Prima di G1 (drill di ripristino) | **Essenziale** | €0–60 | Un disco esterno che già possiedi |
 | Host Linux separato | Prima che agenti che eseguono codice tocchino dati o accessi reali (Ondata 1 in produzione) | **Fortemente raccomandato** | €0 con un PC usato già posseduto; €200–400 per un mini PC usato | Senza, gli agenti che eseguono codice restano solo in sviluppo |
@@ -84,7 +84,7 @@ dell'assistente e non li ho verificati.
 | GPU per modelli locali grandi | Solo se le statistiche lo mostrano | Opzionale | €2.500–6.000 (Doc. 6) | Modelli piccoli |
 | UPS, spazio cloud, API a pagamento | | Opzionale | | |
 
-**Minimo essenziale prima di G1:** circa €40–200 (stima). Può scendere se possiedi già un
+**Minimo essenziale prima di G1:** circa €40–200 (stima); con il MacBook Air 2017 come dispositivo di arresto scende a circa €40–140. Può scendere se possiedi già un
 computer, delle chiavette o un disco. Fino a G1 la spesa resta €0.
 
 ## Che cosa non cambia
@@ -99,6 +99,20 @@ computer, delle chiavette o un disco. Fino a G1 la spesa resta €0.
   Doc. 6 per lo Stage 1.
 - **G1:** richiede tutti i controlli al livello di produzione, chiavi e dispositivo di arresto
   compresi.
+
+## Il MacBook Air 2017 (aggiornamento del 17 dicembre)
+
+Il MacBook Air 2017 ha probabilmente un Intel dual-core e 8 GB di RAM (da verificare in "Informazioni su questo Mac").
+
+- **Ruolo proposto: dispositivo di arresto di emergenza.** È una macchina separata, con
+  batteria propria, e può restare fuori dalla portata degli agenti. Così si evita un acquisto
+  essenziale.
+- **Non come host per le sandbox.** 8 GB non bastano per i servizi della Fase 5. Inoltre, se ci
+  girassero agenti, non potrebbe più fare da dispositivo di arresto, che deve restare
+  indipendente.
+- **Per ora non serve nulla:** non va cancellato né reinstallato. In 5.2 avrà un sistema minimo
+  (probabilmente Linux, perché macOS non riceve più aggiornamenti di sicurezza su quel modello) e
+  solo il software di arresto.
 
 ## Domande per te
 

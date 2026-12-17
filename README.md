@@ -5,7 +5,7 @@ configurazione degli agenti), il **modello dei permessi** applicato in codice,
 un **ledger di audit** a catena di hash e un **prototipo di visualizzazione 3D**
 della corteccia che legge i dati reali della Directory.
 
-Nessuna dipendenza esterna: solo Python standard library (3.11+) e WebGL del browser.
+Nessuna dipendenza esterna: solo Python standard library (3.9+, testato con 3.9 e 3.13) e WebGL del browser.
 
 ## Avvio
 
