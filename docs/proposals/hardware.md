@@ -73,6 +73,33 @@ Con 16 GB il Mac **non basta come host dello Stage 1**, nemmeno nell'opzione B:
 
 Serve solo prima della milestone 5.1, cioè dopo G0. Nessun acquisto ora.
 
+## Impatto della scelta "prima i modelli locali" (D03, 17 dicembre)
+
+Le cifre che seguono sono **stime dell'assistente**, non misure. Si misurano nella milestone 5.4.
+
+- **Mac M5 con 16 GB.** Con l'accelerazione Metal regge bene un modello piccolo, da 7–8
+  miliardi di parametri quantizzato a 4 bit (circa 5 GB), finché resta memoria per il resto.
+  Un modello da 14 miliardi è già al limite e oltre non si va. Comunque **non lo consiglio come
+  server dei modelli**:
+  - è la postazione del creatore, dove stanno le chiavi;
+  - il Doc. 3 vuole il server dei modelli raggiungibile solo dal gateway, su localhost o rete
+    interna.
+- **Host Linux da 64 GB, senza GPU.** Esegue modelli da 7–14 miliardi sulla CPU. È lento ma
+  utilizzabile per i compiti di routine e in background, molto meno per il lavoro interattivo
+  di più agenti insieme. Il limite Doc. 6 di circa 5 agenti in contemporanea aiuta.
+- **Per modelli locali più grandi o più veloci serve lo Stage 2**: un host con GPU da 24–48 GB
+  di VRAM, €2.500–6.000 secondo il Doc. 6, prezzi non verificati. Lo consiglio solo quando le
+  statistiche d'uso mostrano che i modelli piccoli non bastano.
+- **Le opzioni gratuite nel cloud mandano comunque dati all'esterno**, e i loro termini possono
+  escludere l'uso commerciale o usare i dati per l'addestramento. Per questo nel gateway ogni
+  modello esterno parte disattivato e lo abiliti tu, uno per uno.
+- **Uso commerciale (D07).** Il gateway rifiuta i modelli la cui licenza non permette l'uso
+  commerciale. Le licenze dei singoli modelli vanno verificate prima di registrarli.
+
+**Effetto sulla raccomandazione:** resta l'host Linux con 64 GB. Se vuoi più spazio per i
+modelli locali senza arrivare allo Stage 2, la RAM a 96–128 GB è l'opzione da valutare, con
+prezzi da verificare.
+
 ## Da sapere prima di decidere
 
 - Possiedi già una macchina Linux o un PC adatto, oppure un Mac? Con quanta RAM?

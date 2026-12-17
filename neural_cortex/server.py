@@ -21,13 +21,14 @@ from pathlib import Path
 from .directory import CREATOR, AgentDirectory, AuthorizationError, DirectoryError
 from .directory.divisions import DIVISIONS
 from .runtime import Runtime, RuntimeError_
+from .usage_stats import creator_usage
 
 WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
 _AGENT = re.compile(r"^/api/agents/(agt_[0-9a-f]{32})(?:/([a-z-]+))?$")
 
 
 def make_handler(directory: AgentDirectory, creator_token: str, port: int,
-                 runtime: Runtime | None = None):
+                 runtime: Runtime | None = None, gateway=None):
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
@@ -91,6 +92,13 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int,
                     if runtime is None:
                         return self._send(200, {"status": "no-runtime", "checks": []})
                     return self._send(200, runtime.health())
+                if path == "/api/models":
+                    if gateway is None:
+                        return self._send(200, {"gateway": None})
+                    return self._send(200, {"policy": gateway.policy(), "models": gateway.models(),
+                                            "usage": gateway.usage_report()})
+                if path == "/api/usage/creator":
+                    return self._send(200, creator_usage(directory.ledger_entries()))
                 if path == "/api/divisions":
                     return self._send(200, DIVISIONS)
                 if path == "/api/agents":
@@ -203,7 +211,7 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int,
 
 
 def serve(directory: AgentDirectory, creator_token: str, port: int = 8250,
-          runtime: Runtime | None = None) -> ThreadingHTTPServer:
+          runtime: Runtime | None = None, gateway=None) -> ThreadingHTTPServer:
     httpd = ThreadingHTTPServer(("127.0.0.1", port),
-                                make_handler(directory, creator_token, port, runtime))
+                                make_handler(directory, creator_token, port, runtime, gateway))
     return httpd

@@ -59,7 +59,9 @@ def cmd_serve(args) -> int:
         runtime = Runtime(directory, DATA / "operational.db")
         loop = RuntimeLoop(runtime)
         loop.start()
-    httpd = serve(directory, token, args.port, runtime)
+    from .models.gateway import ModelGateway
+    gateway = ModelGateway(directory, DATA / "models.db")  # paid usage off until a budget is approved
+    httpd = serve(directory, token, args.port, runtime, gateway)
     print(f"NEURAL CORTEX on http://127.0.0.1:{args.port}  (Ctrl+C to stop)"
           + ("  [stub runtime running]" if runtime else ""))
     try:

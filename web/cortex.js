@@ -500,6 +500,13 @@ function renderSystem() {
   row("Coordinatore", s.coordinator ? "assegnato" : "NESSUNO", !s.coordinator);
   row("Ledger audit", S.ledgerOk === undefined ? "…" : S.ledgerOk ? `integro (${s.ledger.entries})` : "ALTERATO", S.ledgerOk === false);
   row("Ondata 1 / 2 / 3 / 4", ["1", "2", "3", "4"].map((w) => s.by_wave[w]).join(" / "));
+  const m = S.models || {};
+  if (m.policy) {
+    row("API a pagamento", m.policy.paid_enabled ? `attive · budget €${m.policy.monthly_budget_eur}` : "disattivate · nessun budget", !m.policy.paid_enabled);
+    row("Modelli registrati", String(m.models.length));
+    row("Spesa del mese (stima)", `€${m.usage.spent_eur.toFixed(2)} · proiezione €${m.usage.projected_month_eur.toFixed(2)}`);
+  }
+  if (S.cusage) row("Tuo uso (stima dal ledger)", `${S.cusage.estimated_active_hours} h · ${S.cusage.sessions} sessioni · ${S.cusage.active_days} giorni`);
   $("#hudData").textContent = `DIRECTORY: ${s.configured} agenti configurati · obiettivo ${s.target}`;
 }
 function renderDivisions() {
@@ -621,8 +628,10 @@ $("#creatorBtn").addEventListener("click", () => {
 
 let sig = "";
 async function load() {
-  const [divs, agents, rels, summary, ver] = await Promise.all([
-    api("/api/divisions"), api("/api/agents"), api("/api/relationships"), api("/api/summary"), api("/api/ledger/verify")]);
+  const [divs, agents, rels, summary, ver, models, cusage] = await Promise.all([
+    api("/api/divisions"), api("/api/agents"), api("/api/relationships"), api("/api/summary"), api("/api/ledger/verify"),
+    api("/api/models"), api("/api/usage/creator")]);
+  S.models = models; S.cusage = cusage;
   const newSig = JSON.stringify([agents.map((a) => a.id + a.version), rels.length]);
   S.divisions = divs; S.divByKey = Object.fromEntries(divs.map((d) => [d.key, d]));
   S.agents = agents; S.rels = rels; S.summary = summary; S.ledgerOk = ver.ok;

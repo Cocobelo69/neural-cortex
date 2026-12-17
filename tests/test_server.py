@@ -116,10 +116,12 @@ class RuntimeServerTests(unittest.TestCase):
         for k in ("coord", "backend"):
             cls.d.set_status(actor=CREATOR, agent_id=cls.f[k], status="TESTING")
             cls.d.set_status(actor=CREATOR, agent_id=cls.f[k], status="ACTIVE")
+        from neural_cortex.models.gateway import ModelGateway
         cls.rt = Runtime(cls.d)
-        cls.httpd = serve(cls.d, TOKEN, port=0, runtime=cls.rt)
+        cls.gw = ModelGateway(cls.d)
+        cls.httpd = serve(cls.d, TOKEN, port=0, runtime=cls.rt, gateway=cls.gw)
         cls.port = cls.httpd.server_address[1]
-        cls.httpd.RequestHandlerClass = make_handler(cls.d, TOKEN, cls.port, cls.rt)
+        cls.httpd.RequestHandlerClass = make_handler(cls.d, TOKEN, cls.port, cls.rt, cls.gw)
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
 
     @classmethod
@@ -128,6 +130,18 @@ class RuntimeServerTests(unittest.TestCase):
         cls.httpd.server_close()
 
     req = ServerTests.req
+
+    def test_models_endpoint_shows_paid_disabled(self):
+        s, b = self.req("GET", "/api/models")
+        self.assertEqual(s, 200)
+        self.assertFalse(b["policy"]["paid_enabled"])
+        self.assertIsNone(b["usage"]["budget_eur"])
+
+    def test_creator_usage_endpoint(self):
+        s, b = self.req("GET", "/api/usage/creator")
+        self.assertEqual(s, 200)
+        self.assertGreater(b["actions"], 0)
+        self.assertIn("estimate", b["label"])
 
     def test_task_submission_needs_token_and_produces_activity(self):
         s, _ = self.req("POST", "/api/tasks", {"title": "x", "pipeline": ["Backend engineer"]})

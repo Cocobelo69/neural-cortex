@@ -28,11 +28,11 @@ seguono tre aggiornamenti:
 |---|---|---|---|---|
 | D01 | Leggi applicate nel codice, fuori dai modelli | Approvare | Aperta | no |
 | D02 | Terza Legge riformulata | Adottare | **Risposta**: adottata da te il 17 dic (Doc. 1 Δ1.27) | no |
-| D03 | Modelli cloud, locali o ibridi | Prima il cloud, locali opzionali nello Stage 2 | Aperta | no |
+| D03 | Modelli cloud, locali o ibridi | Prima il cloud, locali opzionali nello Stage 2 | **Risposta il 17 dic**: prima i modelli locali e le opzioni gratuite dove è pratico; il cloud resta supportato dal progetto. Il default del registro è **superato** | no |
 | D04 | Voce locale (Piper) o cloud | Prima locale | Aperta | no |
 | D05 | Host dello Stage 1 | Una macchina Linux | Aperta. **Fatto nuovo:** il tuo Mac è un M5 con 16 GB, che non basta come host. Consiglio un host Linux dedicato con 64 GB e il Mac come postazione del creatore ([hardware.md](hardware.md)) | no |
-| D06 | Budget mensile e tetto per i modelli cloud | Li fissi tu | Aperta | no |
-| D07 | Uso personale o commerciale | Nessun default | Aperta | no |
+| D06 | Budget mensile e tetto per i modelli cloud | Li fissi tu | **Risposta provvisoria il 17 dic**: nessun budget per ora. Le API a pagamento restano disattivate finché non approvi esplicitamente un budget. Servono tracciamento d'uso, limiti di spesa e stime dei costi (già nel prototipo) | no |
+| D07 | Uso personale o commerciale | Nessun default | **Risposta il 17 dic**: personale **e** commerciale. Contano i termini commerciali delle licenze, sia del software (Doc. 2) sia dei modelli | no |
 | D08 | Divisione C nell'Ondata 4 con API ufficiali, oppure eliminarla | Tenerla per ultima | Aperta | no |
 | D09 | Ricerca web e GitHub dal vivo per il Doc. 2 | — | **Risposta** il 16 dic, secondo il registro | no |
 | D10 | LiteLLM o gateway interno | Decidere in 5.4 | Aperta. Il registro la rinvia a 5.4: va firmato il rinvio | no |
@@ -46,7 +46,7 @@ seguono tre aggiornamenti:
 | D18 | Adottare subito red-team, redazione, backup cifrati, parsing | Approvare | Aperta | no |
 | D19 | Browser automation e notebook dopo i test delle sandbox | Dall'Ondata 3 | Aperta | no |
 | D20 | Confermare robotica, analisi video e voce sempre in ascolto come rifiutate | Confermare | Aperta | no |
-| D21 | Ore di lavoro a settimana | Circa 20 | Aperta | no |
+| D21 | Ore di lavoro a settimana | Circa 20 | **Risposta il 17 dic**: nessun numero fisso; il sistema misura il tuo uso reale. Le stime in settimane del Doc. 6, basate su 20 ore, vanno ricalibrate quando ci saranno dati misurati | no |
 | D22 | Obiettivi di perdita dati e tempo di ripristino | Ledger 1 ora, altri dati 24 ore | Aperta | no |
 | D23 | Gruppo minimo k per la Divisione C | Con la valutazione d'impatto, prima dell'Ondata 4 | Aperta | no |
 | D24 | Dove tenere l'escrow offline delle chiavi | Due luoghi separati sotto il tuo controllo | Aperta | no |
@@ -54,7 +54,7 @@ seguono tre aggiornamenti:
 | D26 | Acquistare il dispositivo di arresto di emergenza | Approvare | Aperta | no |
 | D27 | Firmare il progetto della fondazione (G0) | Dopo D01–D26 | Aperta | no |
 
-**Totale:** 2 risposte (D02, D09), 25 aperte, 0 firmate.
+**Totale:** 6 risposte (D02, D03, D06 provvisoria, D07, D09, D21), 21 aperte, 0 firmate.
 
 ## Decisioni già prese fuori dal registro
 
@@ -83,8 +83,8 @@ seguono tre aggiornamenti:
 
 ## Che cosa serve per aprire G0
 
-Servono una risposta e una firma su D01, D03–D08 e D10–D27. Servono anche la firma su D02 e
-D09 e una decisione su N01–N03, se vuoi includerle in G0.
+Servono una risposta e una firma su D01, D04, D05, D08, D10–D20 e D22–D27. Servono anche le firme su D02, D03,
+D06, D07, D09 e D21 e una decisione su N01–N03, se vuoi includerle in G0.
 
 N04 si può lasciare aperta fino a G3. Le firme si danno per iscritto finché le chiavi hardware
 non esistono: le chiavi arrivano con la milestone 5.2, che viene dopo G0.

@@ -36,7 +36,9 @@ abilita rinomina, stato e permesso massimo.
 | `neural_cortex/server.py` | API HTTP locale (solo 127.0.0.1) e file statici |
 | `web/` | Visualizzazione WebGL (Corteccia, Divisioni, Griglia) |
 | `neural_cortex/runtime/runtime.py` | Runtime stub: task, messaggi, stati, salute (agenti senza modello linguistico) |
-| `tests/` | 67 test unittest |
+| `neural_cortex/models/gateway.py` | Gateway dei modelli: priorità locale, API a pagamento disattivate senza budget, uso e limiti di spesa |
+| `neural_cortex/usage_stats.py` | Statistica dell'uso del creatore dal ledger |
+| `tests/` | 82 test unittest |
 | `docs/proposals/` | Revisioni proposte dei Doc. 3 e 6, hardware, G0, migrazione, GitHub |
 | `docs/STATUS.md` | Cosa è fatto, cosa è testato, cosa manca, decisioni aperte |
 | `docs/HANDOVER.md` | Valutazione dei Documenti 1–6 |

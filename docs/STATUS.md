@@ -34,9 +34,11 @@ del control plane con OPA (milestone 5.2).
 | Limite di concorrenza (5) e scala a 250 agenti attivi | sì | sì | |
 | Controlli di salute (ledger, coordinatore, loop, esiti ignoti, agenti in errore) | sì | sì | |
 | Visualizzazione 3D WebGL | sì | verificata manualmente | 3 viste, filtro per ondata, profilo, cronologia, controlli del creatore |
+| Gateway dei modelli (solo politica e contabilità, nessuna chiamata reale) | sì | sì | prima locale, poi gratuito, poi a pagamento; pagamento disattivato senza budget approvato; modelli esterni disattivati finché non li abiliti; licenze non commerciali rifiutate; limiti mensili e per agente; stime dei costi; tutto nel ledger |
+| Statistica del tuo uso (D21) | sì | sì | stima dal ledger: sessioni, giorni, ore; conta solo le azioni registrate |
 | Vista collegata all'attività reale | sì | verificata manualmente | impulsi = messaggi memorizzati; stati dei nodi; pannello live; JavaScript senza test automatici |
 
-**Test: 67 su 67 passati** (`python3 -m unittest discover -s tests -t .`).
+**Test: 82 su 82 passati** (`python3 -m unittest discover -s tests -t .`).
 Verifica manuale con Chrome headless (rendering software): screenshot delle tre viste,
 clic reale su un nodo, rinomina, passaggio DRAFT → TESTING, rifiuto di una versione
 obsoleta, filtro ondata 1, nessun errore in console né nel server.

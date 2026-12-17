@@ -195,6 +195,10 @@ class AgentDirectory:
         return self.ledger.verify()
 
     @_locked
+    def ledger_entries(self):
+        return self.ledger.entries()
+
+    @_locked
     def audit(self, *, actor: str, action: str, subject_id: str | None, payload: dict):
         """Append an operational record (runtime messages, task events) to the ledger.
 
