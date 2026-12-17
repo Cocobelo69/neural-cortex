@@ -194,6 +194,17 @@ class AgentDirectory:
     def verify_ledger(self):
         return self.ledger.verify()
 
+    @_locked
+    def audit(self, *, actor: str, action: str, subject_id: str | None, payload: dict):
+        """Append an operational record (runtime messages, task events) to the ledger.
+
+        Raises if the write fails; callers must not proceed without the record
+        (Document 1: "Audit ledger unwritable -> no action without a record").
+        """
+        with self._tx():
+            return self.ledger.append(actor=actor, action=action, subject_id=subject_id,
+                                      payload=payload)
+
     # ------------------------------------------------------------------ util
     def _tx(self):
         conn = self._conn
@@ -551,8 +562,9 @@ class AgentDirectory:
                             if self.role_holder("COORDINATOR") else None),
             "audit": self.role_holder("AUDIT").id if self.role_holder("AUDIT") else None,
             "curator": self.role_holder("CURATOR").id if self.role_holder("CURATOR") else None,
-            # No runtime exists yet, so there is no live activity to report.
+            "capacity": target,
+            # Filled in by the server when a runtime is attached (see runtime.Runtime.summary).
             "runtime": {"connected": False, "concurrent_agents": None,
-                        "note": "runtime/orchestrator not built yet: no live activity data"},
+                        "note": "no runtime attached: no live activity data"},
             "ledger": {"entries": len(self.ledger.entries()), "head": self.ledger.head()},
         }

@@ -20,12 +20,14 @@ from pathlib import Path
 
 from .directory import CREATOR, AgentDirectory, AuthorizationError, DirectoryError
 from .directory.divisions import DIVISIONS
+from .runtime import Runtime, RuntimeError_
 
 WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
 _AGENT = re.compile(r"^/api/agents/(agt_[0-9a-f]{32})(?:/([a-z-]+))?$")
 
 
-def make_handler(directory: AgentDirectory, creator_token: str, port: int):
+def make_handler(directory: AgentDirectory, creator_token: str, port: int,
+                 runtime: Runtime | None = None):
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
@@ -70,7 +72,25 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int):
             path = self.path.split("?", 1)[0]
             try:
                 if path == "/api/summary":
-                    return self._send(200, directory.summary())
+                    summ = directory.summary()
+                    if runtime is not None:
+                        summ["runtime"] = runtime.summary(capacity=summ["capacity"])
+                    return self._send(200, summ)
+                if path == "/api/activity":
+                    if runtime is None:
+                        return self._send(200, {"runtime": None, "messages": [], "tasks": [],
+                                                "events": [], "agent_states": {}})
+                    q = dict(p.split("=", 1) for p in self.path.partition("?")[2].split("&")
+                             if "=" in p)
+                    try:
+                        since = int(q.get("since", "0"))
+                    except ValueError:
+                        since = 0
+                    return self._send(200, runtime.activity(since_seq=since))
+                if path == "/api/health":
+                    if runtime is None:
+                        return self._send(200, {"status": "no-runtime", "checks": []})
+                    return self._send(200, runtime.health())
                 if path == "/api/divisions":
                     return self._send(200, DIVISIONS)
                 if path == "/api/agents":
@@ -134,6 +154,15 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int):
                         communication_style=b.get("communication_style", "formal"),
                         wave=b.get("wave"), model=b.get("model", "unassigned"))
                     return self._send(201, {"agent": r.agent.to_dict(), "warnings": r.warnings})
+                if path == "/api/tasks":
+                    if runtime is None:
+                        return self._send(409, {"error": "no runtime attached"})
+                    pipeline = b.get("pipeline")
+                    t = runtime.submit_task(actor=CREATOR, title=b.get("title", ""),
+                                            pipeline=pipeline if isinstance(pipeline, list) else [],
+                                            work_units=b.get("work_units", 4),
+                                            side_effects=bool(b.get("side_effects", False)))
+                    return self._send(201, t)
                 if path == "/api/relationships":
                     directory.relate(actor=CREATOR, source_id=b.get("source", ""),
                                      target_id=b.get("target", ""), kind=b.get("kind", ""))
@@ -167,12 +196,14 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int):
                 return self._send(200, {"agent": r.agent.to_dict(), "warnings": r.warnings})
             except AuthorizationError as e:
                 return self._send(403, {"error": str(e)})
-            except (DirectoryError, ValueError) as e:
+            except (DirectoryError, RuntimeError_, ValueError) as e:
                 return self._send(400, {"error": str(e)})
 
     return Handler
 
 
-def serve(directory: AgentDirectory, creator_token: str, port: int = 8250) -> ThreadingHTTPServer:
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(directory, creator_token, port))
+def serve(directory: AgentDirectory, creator_token: str, port: int = 8250,
+          runtime: Runtime | None = None) -> ThreadingHTTPServer:
+    httpd = ThreadingHTTPServer(("127.0.0.1", port),
+                                make_handler(directory, creator_token, port, runtime))
     return httpd

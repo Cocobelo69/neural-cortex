@@ -79,6 +79,14 @@ class ServerTests(unittest.TestCase):
                         {"level": "EXECUTE"}, token=TOKEN)
         self.assertEqual(s, 400)
 
+    def test_runtime_endpoints_without_runtime(self):
+        s, act = self.req("GET", "/api/activity")
+        self.assertEqual((s, act["runtime"], act["messages"]), (200, None, []))
+        s, summ = self.req("GET", "/api/summary")
+        self.assertFalse(summ["runtime"]["connected"])
+        s, _ = self.req("POST", "/api/tasks", {"title": "x", "pipeline": ["SOFTWARE"]}, token=TOKEN)
+        self.assertEqual(s, 409)
+
     def test_bad_input_is_400(self):
         s, _ = self.req("POST", "/api/agents", {"name": "Z", "specialisation": "Y",
                                                 "division": "NOPE"}, token=TOKEN)
@@ -95,3 +103,49 @@ class ServerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RuntimeServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from neural_cortex.directory import CREATOR
+        from neural_cortex.runtime import Runtime
+        from neural_cortex.server import make_handler
+        cls.d = AgentDirectory()
+        cls.f = seed_roster(cls.d)
+        for k in ("coord", "backend"):
+            cls.d.set_status(actor=CREATOR, agent_id=cls.f[k], status="TESTING")
+            cls.d.set_status(actor=CREATOR, agent_id=cls.f[k], status="ACTIVE")
+        cls.rt = Runtime(cls.d)
+        cls.httpd = serve(cls.d, TOKEN, port=0, runtime=cls.rt)
+        cls.port = cls.httpd.server_address[1]
+        cls.httpd.RequestHandlerClass = make_handler(cls.d, TOKEN, cls.port, cls.rt)
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    req = ServerTests.req
+
+    def test_task_submission_needs_token_and_produces_activity(self):
+        s, _ = self.req("POST", "/api/tasks", {"title": "x", "pipeline": ["Backend engineer"]})
+        self.assertEqual(s, 401)
+        s, t = self.req("POST", "/api/tasks", {"title": "x", "pipeline": ["Backend engineer"],
+                                               "work_units": 1}, token=TOKEN)
+        self.assertEqual(s, 201)
+        self.rt.tick()
+        s, act = self.req("GET", "/api/activity?since=0")
+        self.assertEqual(act["runtime"], "stub")
+        self.assertEqual([m["type"] for m in act["messages"]], ["task", "result"])
+        s, h = self.req("GET", "/api/health")
+        self.assertIn(h["status"], ("ok", "degraded"))
+        self.assertTrue(h["checks"][0]["ok"])
+        s, summ = self.req("GET", "/api/summary")
+        self.assertTrue(summ["runtime"]["connected"])
+        self.assertEqual(summ["runtime"]["capacity"], 250)
+
+    def test_bad_task_is_400(self):
+        s, _ = self.req("POST", "/api/tasks", {"title": "", "pipeline": ["SOFTWARE"]}, token=TOKEN)
+        self.assertEqual(s, 400)

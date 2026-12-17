@@ -1,7 +1,11 @@
 """Command line: ``python -m neural_cortex <command>``.
 
   init [--empty]  create data/directory.db (Document 4 roster) and data/creator.token
-  serve [--port]  start the local API + UI on 127.0.0.1
+  serve [--port] [--runtime]
+                  start the local API + UI on 127.0.0.1; --runtime also runs the
+                  stub agent runtime (real tasks and messages, no language model)
+  stub-session    as the creator, move Wave 1 agents DRAFT -> TESTING -> ACTIVE in the
+                  local directory so the stub runtime has agents to run (ledgered)
   verify          verify the audit ledger hash chain
 """
 
@@ -48,12 +52,36 @@ def cmd_serve(args) -> int:
         print("Run `python -m neural_cortex init` first.", file=sys.stderr)
         return 1
     token = _token_path().read_text().strip()
-    httpd = serve(AgentDirectory(db), token, args.port)
-    print(f"NEURAL CORTEX on http://127.0.0.1:{args.port}  (Ctrl+C to stop)")
+    directory = AgentDirectory(db)
+    runtime = loop = None
+    if args.runtime:
+        from .runtime import Runtime, RuntimeLoop
+        runtime = Runtime(directory, DATA / "operational.db")
+        loop = RuntimeLoop(runtime)
+        loop.start()
+    httpd = serve(directory, token, args.port, runtime)
+    print(f"NEURAL CORTEX on http://127.0.0.1:{args.port}  (Ctrl+C to stop)"
+          + ("  [stub runtime running]" if runtime else ""))
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        if loop:
+            loop.stop()
+    return 0
+
+
+def cmd_stub_session(args) -> int:
+    d = AgentDirectory(DATA / "directory.db")
+    n = 0
+    for a in d.list(include_archived=False):
+        if a.wave == args.wave and a.status in ("DRAFT", "TESTING"):
+            if a.status == "DRAFT":
+                d.set_status(actor="creator", agent_id=a.id, status="TESTING")
+            d.set_status(actor="creator", agent_id=a.id, status="ACTIVE")
+            n += 1
+    print(f"Activated {n} wave-{args.wave} agents for the stub runtime (recorded in the ledger).")
     return 0
 
 
@@ -70,9 +98,13 @@ def main(argv=None) -> int:
     i.add_argument("--empty", action="store_true", help="start with no agents")
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8250)
+    s.add_argument("--runtime", action="store_true", help="run the stub agent runtime")
+    ss = sub.add_parser("stub-session")
+    ss.add_argument("--wave", type=int, default=1)
     sub.add_parser("verify")
     args = p.parse_args(argv)
-    return {"init": cmd_init, "serve": cmd_serve, "verify": cmd_verify}[args.cmd](args)
+    return {"init": cmd_init, "serve": cmd_serve, "verify": cmd_verify,
+            "stub-session": cmd_stub_session}[args.cmd](args)
 
 
 if __name__ == "__main__":
