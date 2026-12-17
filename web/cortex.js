@@ -615,8 +615,8 @@ function renderCreator(a) {
 }
 
 // -------------------------------------------------------------------- api
-async function api(path, body) {
-  const opt = body ? { method: "POST", headers: { "Content-Type": "application/json", "X-Creator-Token": S.token }, body: JSON.stringify(body) } : {};
+async function api(path, body, token) {
+  const opt = body ? { method: "POST", headers: { "Content-Type": "application/json", "X-Creator-Token": token ?? S.token }, body: JSON.stringify(body) } : {};
   const r = await fetch(path, opt);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || r.statusText);
@@ -632,12 +632,20 @@ async function mutate(path, body) {
 }
 let toastTimer;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 4200); }
-$("#creatorBtn").addEventListener("click", () => {
+$("#creatorBtn").addEventListener("click", async () => {
   if (S.creator) { S.creator = false; $("#creatorBtn").textContent = "Modalità creatore"; renderLive(); return S.selected && renderCreator(S.agents.find((a) => a.id === S.selected)); }
-  const t = prompt("Token del creatore (file data/creator.token). Resta solo in questa scheda.", S.token);
+  const t = prompt("Token del creatore: nel Terminale, nella cartella del progetto, esegui\n  python3 -m neural_cortex token\ne incolla qui la riga stampata. Resta solo in questa scheda.", "");
   if (!t) return;
-  S.token = t.trim(); sessionStorage.setItem("nc-token", S.token); S.creator = true;
-  $("#creatorBtn").textContent = "Esci da modalità creatore"; renderLive();
+  // Tokens only use A-Z a-z 0-9 - _ : drop spaces, newlines and the "%" zsh shows after output.
+  const clean = t.replace(/[^A-Za-z0-9_-]/g, "");
+  try {
+    await api("/api/auth/check", {}, clean);
+  } catch (e) {
+    sessionStorage.removeItem("nc-token");
+    return toast("Token non valido per questo server. Copia di nuovo la riga stampata da: python3 -m neural_cortex token (nella stessa cartella da cui hai avviato serve).");
+  }
+  S.token = clean; sessionStorage.setItem("nc-token", S.token); S.creator = true;
+  $("#creatorBtn").textContent = "Esci da modalità creatore"; renderLive(); toast("Modalità creatore attiva.");
   if (S.selected) renderCreator(S.agents.find((a) => a.id === S.selected));
 });
 

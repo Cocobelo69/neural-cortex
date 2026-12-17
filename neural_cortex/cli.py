@@ -11,6 +11,7 @@
                   server, coordinator and policy engine down (development latch)
   resume          the creator resumes after a stop (recorded in the ledger first)
   readiness       print which controls are development substitutes
+  token           print the creator token to paste into "Modalità creatore"
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ def cmd_init(args) -> int:
     tp = _token_path()
     fd = os.open(tp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
-        f.write(secrets.token_urlsafe(32))
+        f.write(secrets.token_urlsafe(32) + "\n")
     print(f"Created {db} with {n} agents (Document 4 roster, all DRAFT).")
     print(f"Creator token written to {tp} (permissions 600).")
     _latch().initialise()
@@ -68,6 +69,7 @@ def cmd_serve(args) -> int:
     from .models.gateway import ModelGateway
     gateway = ModelGateway(directory, DATA / "models.db")  # paid usage off until a budget is approved
     httpd = serve(directory, token, args.port, runtime, gateway, _latch())
+    print(f"Data folder: {DATA}  (creator token: python3 -m neural_cortex token)")
     print(f"NEURAL CORTEX on http://127.0.0.1:{args.port}  (Ctrl+C to stop)"
           + ("  [stub runtime running]" if runtime else ""))
     try:
@@ -125,6 +127,15 @@ def cmd_readiness(args) -> int:
     return 0
 
 
+def cmd_token(args) -> int:
+    tp = _token_path()
+    if not tp.exists():
+        print(f"No token at {tp}: run init in this folder first.", file=sys.stderr)
+        return 1
+    print(tp.read_text().strip())
+    return 0
+
+
 def cmd_verify(args) -> int:
     r = AgentDirectory(DATA / "directory.db").ledger.verify()
     print(f"ledger ok={r.ok} entries={r.entries} {r.reason}")
@@ -146,10 +157,11 @@ def main(argv=None) -> int:
     st.add_argument("reason", nargs="*")
     sub.add_parser("resume")
     sub.add_parser("readiness")
+    sub.add_parser("token")
     args = p.parse_args(argv)
     return {"init": cmd_init, "serve": cmd_serve, "verify": cmd_verify,
             "stub-session": cmd_stub_session, "stop": cmd_stop, "resume": cmd_resume,
-            "readiness": cmd_readiness}[args.cmd](args)
+            "readiness": cmd_readiness, "token": cmd_token}[args.cmd](args)
 
 
 if __name__ == "__main__":

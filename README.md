@@ -18,6 +18,7 @@ python3 -m unittest discover -s tests -t .
 python3 -m neural_cortex verify         # verifica la catena del ledger
 python3 -m neural_cortex stop [motivo]  # ARRESTO DI EMERGENZA (latch di sviluppo; funziona anche a server spento)
 python3 -m neural_cortex resume         # solo il creatore, registrato nel ledger
+python3 -m neural_cortex token          # stampa il token per la "Modalità creatore"
 python3 -m neural_cortex readiness      # elenca i sostituti di sviluppo: nulla è pronto per la produzione
 ```
 
@@ -42,7 +43,7 @@ abilita rinomina, stato e permesso massimo.
 | `neural_cortex/models/gateway.py` | Gateway dei modelli: priorità locale, API a pagamento disattivate senza budget, uso e limiti di spesa |
 | `neural_cortex/usage_stats.py` | Statistica dell'uso del creatore dal ledger |
 | `neural_cortex/safety/` | Arresto di emergenza di sviluppo, livelli di autenticazione, rapporto di prontezza |
-| `tests/` | 94 test unittest |
+| `tests/` | 95 test unittest |
 | `docs/proposals/` | Revisioni proposte dei Doc. 3 e 6, hardware, G0, migrazione, GitHub |
 | `docs/STATUS.md` | Cosa è fatto, cosa è testato, cosa manca, decisioni aperte |
 | `docs/HANDOVER.md` | Valutazione dei Documenti 1–6 |

@@ -158,6 +158,8 @@ def make_handler(directory: AgentDirectory, creator_token: str, port: int,
             path = self.path.split("?", 1)[0]
             try:
                 b = self._body()
+                if path == "/api/auth/check":
+                    return self._send(200, who.to_dict())
                 if path == "/api/emergency-stop":
                     if latch is None:
                         return self._send(409, {"error": "no emergency-stop latch configured"})

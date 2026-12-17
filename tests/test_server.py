@@ -137,6 +137,14 @@ class RuntimeServerTests(unittest.TestCase):
         self.assertFalse(b["policy"]["paid_enabled"])
         self.assertIsNone(b["usage"]["budget_eur"])
 
+    def test_auth_check(self):
+        s, _ = self.req("POST", "/api/auth/check", {})
+        self.assertEqual(s, 401)
+        s, b = self.req("POST", "/api/auth/check", {}, token=TOKEN)
+        self.assertEqual(s, 200)
+        self.assertEqual(b["level"], "dev-token")
+        self.assertFalse(b["production_ready"])
+
     def test_readiness_endpoint_never_production(self):
         s, b = self.req("GET", "/api/readiness")
         self.assertEqual(s, 200)
