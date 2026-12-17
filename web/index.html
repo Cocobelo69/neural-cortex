@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEURAL CORTEX</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+
+<aside id="left" class="panel">
+  <div class="brand">NEURAL CORTEX <span class="ver">v0.1 prototipo</span></div>
+
+  <div class="section">
+    <div class="h">Vista</div>
+    <div class="seg" id="views">
+      <button data-view="cortex" class="on">Corteccia</button>
+      <button data-view="divisions">Divisioni</button>
+      <button data-view="grid">Griglia</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="allLabels"> Mostra tutte le etichette</label>
+    <label class="toggle"><input type="checkbox" id="autoRotate" checked> Rotazione automatica</label>
+    <label class="toggle"><input type="checkbox" id="showArchived"> Mostra archiviati</label>
+  </div>
+
+  <div class="section">
+    <div class="h">Sistema <span class="tag live">dati reali</span></div>
+    <table class="kv" id="sysTable"></table>
+  </div>
+
+  <div class="section">
+    <div class="h">Divisioni</div>
+    <ul id="divList"></ul>
+  </div>
+
+  <div class="section legend">
+    <div class="h">Legenda</div>
+    <div><i class="dot active"></i> attivo (configurazione)</div>
+    <div><i class="dot inactive"></i> inattivo</div>
+    <div><i class="dot suspended"></i> sospeso</div>
+    <div><i class="dot empty"></i> slot non configurato (su 250)</div>
+    <div><i class="line"></i> relazione configurata, non messaggi</div>
+    <div class="note">La nube di particelle di sfondo è <b>illustrativa</b>.
+      Nodi, colori di stato e linee vengono dalla Agent Directory.
+      Il runtime degli agenti non esiste ancora: nessuna attività live viene mostrata.</div>
+  </div>
+</aside>
+
+<aside id="right" class="panel hidden">
+  <button id="closeRight" class="x" aria-label="Chiudi">×</button>
+  <div id="profile"></div>
+  <div id="creator" class="section hidden"></div>
+  <div class="section">
+    <div class="h">Cronologia (audit ledger)</div>
+    <ol id="history"></ol>
+  </div>
+</aside>
+
+<div id="hud">
+  <span id="hudData">DIRECTORY: …</span>
+  <span id="hudRuntime" class="warn">RUNTIME: non collegato</span>
+  <button id="creatorBtn">Modalità creatore</button>
+</div>
+<div id="toast" class="hidden"></div>
+<script src="cortex.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+[project]
+name = "neural-cortex"
+version = "0.1.0"
+description = "NEURAL CORTEX foundation: Agent Directory, permissions, audit ledger, 3D cortex UI"
+requires-python = ">=3.11"
+dependencies = []  # standard library only, by design (see docs/STATUS.md)
