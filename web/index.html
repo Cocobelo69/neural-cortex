@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEURAL CORTEX</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+
+<aside id="left" class="panel">
+  <div class="brand">NEURAL CORTEX <span class="ver">v0.3 prototipo</span></div>
+
+  <div class="section">
+    <div class="h">Vista</div>
+    <div class="seg" id="views">
+      <button data-view="cortex" class="on">Corteccia</button>
+      <button data-view="divisions">Divisioni</button>
+      <button data-view="grid">Griglia</button>
+    </div>
+    <div class="h">Ondata di attivazione (Documento 4)</div>
+    <div class="seg" id="waves">
+      <button data-wave="0" class="on">Tutte</button><button data-wave="1">1</button>
+      <button data-wave="2">2</button><button data-wave="3">3</button><button data-wave="4">4</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="allLabels"> Mostra tutte le etichette</label>
+    <label class="toggle"><input type="checkbox" id="autoRotate" checked> Rotazione automatica</label>
+    <label class="toggle"><input type="checkbox" id="showArchived"> Mostra archiviati</label>
+  </div>
+
+  <div class="section">
+    <div class="h">Sistema <span class="tag live">dati reali</span></div>
+    <table class="kv" id="sysTable"></table>
+  </div>
+
+  <div class="section">
+    <div class="h">Divisioni</div>
+    <ul id="divList"></ul>
+  </div>
+
+  <div class="section legend">
+    <div class="h">Legenda</div>
+    <div><i class="dot active"></i> attivo (configurazione)</div>
+    <div><i class="dot testing"></i> in test</div>
+    <div><i class="dot inactive"></i> bozza (draft)</div>
+    <div><i class="dot suspended"></i> sospeso</div>
+    <div><i class="dot empty"></i> slot non configurato (su 250)</div>
+    <div><i class="line"></i> relazione configurata, non messaggi</div>
+    <div><i class="dot pulse"></i> impulso = messaggio reale del runtime</div>
+    <div><i class="dot err"></i> errore (runtime)</div>
+    <div class="note">La nube di particelle di sfondo è <b>illustrativa</b>.
+      Nodi, colori di stato e linee vengono dalla Agent Directory
+      (41 ruoli del Documento 4; linee = coppie «works most with»).
+      Il runtime degli agenti non esiste ancora: nessuna attività live viene mostrata.</div>
+  </div>
+</aside>
+
+<aside id="live" class="panel hidden">
+  <div class="h">Attività live <span class="tag live">runtime stub · dati reali</span></div>
+  <div class="note">Agenti stub senza modello linguistico: task, messaggi e stati sono reali e
+    registrati nel ledger. Ogni impulso luminoso corrisponde a un messaggio memorizzato.</div>
+  <div class="section"><div class="h">Salute del sistema</div><div id="healthBox"></div>
+    <div class="chk" id="stateCounts"></div></div>
+  <div class="section"><div class="h">Task</div><ol id="taskList"></ol>
+    <div id="taskForm" class="hidden">
+      <input id="taskTitle" placeholder="Titolo del task" maxlength="120">
+      <select id="taskPreset">
+        <option value="Backend engineer|Test engineer|Code reviewer">Backend → Test → Code review</option>
+        <option value="Technical documentation researcher">Ricerca documentazione</option>
+        <option value="Dependency auditor">Audit delle dipendenze</option>
+        <option value="SOFTWARE">Qualsiasi agente Software</option>
+      </select>
+      <button id="taskSubmit">Invia task</button>
+      <button id="estopBtn" class="danger">Arresto di emergenza</button>
+      <button id="resumeBtn">Riprendi</button>
+    </div></div>
+  <div class="section"><div class="h">Messaggi (ultimo minuto)</div><ol id="msgList"></ol></div>
+  <div class="section"><div class="h">Avvisi ed errori</div><ol id="eventList"></ol></div>
+</aside>
+
+<aside id="right" class="panel hidden">
+  <button id="closeRight" class="x" aria-label="Chiudi">×</button>
+  <div id="profile"></div>
+  <div id="creator" class="section hidden"></div>
+  <div class="section">
+    <div class="h">Cronologia (audit ledger)</div>
+    <ol id="history"></ol>
+  </div>
+</aside>
+
+<div id="hud">
+  <span id="hudData">DIRECTORY: …</span>
+  <span id="hudRuntime" class="warn">RUNTIME: non collegato</span>
+  <span id="hudEnv" class="warn">SVILUPPO · non pronto per la produzione</span>
+  <button id="creatorBtn">Modalità creatore</button>
+</div>
+<div id="toast" class="hidden"></div>
+<script src="cortex.js"></script>
+</body>
+</html>
