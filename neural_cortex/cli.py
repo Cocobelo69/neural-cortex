@@ -68,6 +68,32 @@ def cmd_serve(args) -> int:
         loop.start()
     from .models.gateway import ModelGateway
     gateway = ModelGateway(directory, DATA / "models.db")  # paid usage off until a budget is approved
+    if args.local_model:
+        if runtime is None:
+            print("--local-model needs --runtime.", file=sys.stderr)
+            return 1
+        if not args.model_licence:
+            print("--model-licence is required (use is personal and commercial: check the "
+                  "model's licence first).", file=sys.stderr)
+            return 1
+        from .models.local_backend import LocalChatBackend
+        backend = LocalChatBackend(args.local_model, model=args.model_name)
+        model_id = f"local:{args.model_name}"
+        if not any(m["model_id"] == model_id for m in gateway.models()):
+            gateway.register_model(actor="creator", model_id=model_id, kind="local",
+                                   licence=args.model_licence,
+                                   commercial_ok=args.model_licence_commercial)
+        agent = next((a for a in directory.list(include_archived=False)
+                      if a.name == args.model_agent or a.specialisation == args.model_agent), None)
+        if agent is None:
+            print(f"No agent named {args.model_agent!r}.", file=sys.stderr)
+            return 1
+        runtime.attach_model_agent(actor="creator", agent_id=agent.id, gateway=gateway,
+                                   backend=backend, model_id=model_id,
+                                   exception_note="creator exception: experimental local-model "
+                                                  "agent before G0/G1, read-only, test data")
+        print(f"EXPERIMENTAL: {agent.name} answers through {args.local_model} ({model_id}). "
+              "Not production; recorded in the ledger.")
     httpd = serve(directory, token, args.port, runtime, gateway, _latch())
     print(f"Data folder: {DATA}  (creator token: python3 -m neural_cortex token)")
     print(f"NEURAL CORTEX on http://127.0.0.1:{args.port}  (Ctrl+C to stop)"
@@ -150,6 +176,14 @@ def main(argv=None) -> int:
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8250)
     s.add_argument("--runtime", action="store_true", help="run the stub agent runtime")
+    s.add_argument("--local-model", metavar="URL",
+                   help="EXPERIMENTAL: loopback URL of llama-server or Ollama, e.g. http://127.0.0.1:8080")
+    s.add_argument("--model-name", default="local", help="model name sent to the local server")
+    s.add_argument("--model-agent", default="Technical documentation researcher",
+                   help="name or specialisation of the READ/ANALYSE agent that uses the model")
+    s.add_argument("--model-licence", help="licence of the model weights, e.g. Apache-2.0")
+    s.add_argument("--model-licence-commercial", action="store_true",
+                   help="the model licence allows commercial use")
     ss = sub.add_parser("stub-session")
     ss.add_argument("--wave", type=int, default=1)
     sub.add_parser("verify")

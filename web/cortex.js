@@ -704,6 +704,7 @@ function renderLive() {
     li.append(el("div", "tt", `${t.title} · passo ${t.step + 1}/${t.pipeline.length}`),
       el("div", "tm", `${TASK_IT[t.state]} · ${t.assigned_to ? nameOf(t.assigned_to) : t.capability}`));
     const bar = el("div", "bar"), fill = el("i"); fill.style.width = Math.round(t.progress * 100) + "%"; bar.append(fill); li.append(bar);
+    if (t.state === "done" && t.result && /\s/.test(t.result)) li.append(el("div", "ans", "Risposta (ipotesi, non verificata): " + t.result));
     tl.append(li);
   }
   if (!S.act.tasks.length) tl.append(el("li", "empty", "Nessun task recente."));

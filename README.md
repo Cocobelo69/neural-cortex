@@ -43,7 +43,7 @@ abilita rinomina, stato e permesso massimo.
 | `neural_cortex/models/gateway.py` | Gateway dei modelli: priorità locale, API a pagamento disattivate senza budget, uso e limiti di spesa |
 | `neural_cortex/usage_stats.py` | Statistica dell'uso del creatore dal ledger |
 | `neural_cortex/safety/` | Arresto di emergenza di sviluppo, livelli di autenticazione, rapporto di prontezza |
-| `tests/` | 95 test unittest |
+| `tests/` | 102 test unittest |
 | `docs/proposals/` | Revisioni proposte dei Doc. 3 e 6, hardware, G0, migrazione, GitHub |
 | `docs/STATUS.md` | Cosa è fatto, cosa è testato, cosa manca, decisioni aperte |
 | `docs/HANDOVER.md` | Valutazione dei Documenti 1–6 |
