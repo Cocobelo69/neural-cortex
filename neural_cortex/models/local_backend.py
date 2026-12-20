@@ -15,6 +15,7 @@ recorded exception. It is not the production model gateway (Document 6, 5.4).
 from __future__ import annotations
 
 import json
+import re
 import urllib.request
 from urllib.parse import urlparse
 
@@ -27,7 +28,7 @@ class BackendError(Exception):
 
 class LocalChatBackend:
     def __init__(self, base_url: str = "http://127.0.0.1:8080", model: str = "local",
-                 timeout_s: float = 120.0):
+                 timeout_s: float = 180.0):
         u = urlparse(base_url)
         if u.scheme != "http" or u.hostname not in LOOPBACK:
             raise BackendError("local backend must be http on 127.0.0.1, localhost or ::1")
@@ -50,6 +51,10 @@ class LocalChatBackend:
             text = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as e:
             raise BackendError("unexpected response from local model") from e
+        # Reasoning models (e.g. Qwen3) may emit a <think>...</think> block: keep only the answer.
+        text = re.sub(r"<think>.*?(</think>|$)", "", text or "", flags=re.S).strip()
+        if not text:
+            raise BackendError("local model returned no answer (only reasoning or empty)")
         usage = data.get("usage") or {}
         return {"text": text, "model": data.get("model", self.model),
                 "tokens_in": int(usage.get("prompt_tokens", 0)),

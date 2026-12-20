@@ -442,14 +442,14 @@ class Runtime:
         if fut is None:
             prompt = t["title"]
             d = m["gateway"].request(agent_id=agent, model_id=m["model_id"],
-                                     tokens_in=len(prompt) // 3 + 80, max_tokens_out=512)
+                                     tokens_in=len(prompt) // 3 + 80, max_tokens_out=1024)
             if not d.allowed:
                 return self._fail(t, coord, f"model gateway refused: {d.reason}")
             self._update_task(t["task_id"], progress=0.1,
                               deadline_s=max(t["deadline_s"], m["backend"].timeout_s + 15))
             self._pending[t["task_id"]] = self._pool.submit(
                 m["backend"].chat, [{"role": "system", "content": self.MODEL_SYSTEM_PROMPT},
-                                    {"role": "user", "content": prompt}], 512)
+                                    {"role": "user", "content": prompt}], 1024)
             return
         if not fut.done():
             return

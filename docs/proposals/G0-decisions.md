@@ -71,6 +71,7 @@ seguono tre aggiornamenti:
 | N02 | Adottare la Rev. 4 del Doc. 6: milestone 5.7 per la vista 3D, prima di G1 oppure in Fase 6 | [doc6-rev4-amendment.md](doc6-rev4-amendment.md) | Aperta |
 | N03 | Approvare il piano di migrazione da prototipo a produzione | [migration-plan.md](migration-plan.md) | Aperta |
 | N05 | Adottare la strategia a costo minimo: sviluppo sul Mac con sostituti dichiarati, acquisti essenziali solo prima di G1 | [low-cost-plan.md](low-cost-plan.md) | Aperta |
+| N06 | Eccezione del creatore: esperimento con modello locale prima di G0/G1 (llama.cpp sul Mac, un agente READ/ANALYSE, dati di prova, nessuna rete né strumenti, risposte etichettate come ipotesi) | **Scelta da te il 20 dic** (scheda nel thread). È un'eccezione al Doc. 6, registrata nel ledger a ogni avvio; non conta per nessun cancello | no |
 | N04 | Significato di "250 agenti": capacità oppure agenti configurati | Direttiva contro Doc. 4. G3 dice "41 unless merged" | **Rinviata da te** il 17 dic. Va chiusa prima di G3 |
 
 ## Differenze tra la consistency check e i fatti verificati oggi

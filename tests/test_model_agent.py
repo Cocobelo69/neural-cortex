@@ -39,6 +39,23 @@ class BackendTests(unittest.TestCase):
         LocalChatBackend("http://127.0.0.1:8080")
         LocalChatBackend("http://localhost:11434")
 
+    def test_reasoning_block_removed(self):
+        import neural_cortex.models.local_backend as lb
+        b = LocalChatBackend("http://127.0.0.1:8080")
+
+        class R:
+            def __init__(self, d): self.d = d
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return json.dumps(self.d).encode()
+        b._opener = type("O", (), {"open": lambda s, req, timeout: R(
+            {"choices": [{"message": {"content": "<think>hmm</think>\nRisposta."}}]})})()
+        self.assertEqual(b.chat([])["text"], "Risposta.")
+        b._opener = type("O", (), {"open": lambda s, req, timeout: R(
+            {"choices": [{"message": {"content": "<think>never ends"}}]})})()
+        with self.assertRaises(BackendError):
+            b.chat([])
+
     def test_unreachable_is_backend_error(self):
         with self.assertRaises(BackendError):
             LocalChatBackend("http://127.0.0.1:9", timeout_s=1).chat([{"role": "user", "content": "x"}])
