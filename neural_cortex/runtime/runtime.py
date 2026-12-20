@@ -135,6 +135,9 @@ class Runtime:
                  settings: Settings | None = None, clock=time.time, latch=None):
         self.d = directory
         self.latch = latch          # emergency-stop latch (development substitute) or None
+        self.model_agent = None     # experimental local-model agent, set by attach_model_agent
+        self._pending = {}          # task_id -> Future of a model call
+        self._pool = None
         self._stop_announced = False
         self.s = settings or Settings()
         self.clock = clock
@@ -372,6 +375,7 @@ class Runtime:
             self._stop_announced = True
 
     def _give_back(self, t: dict, reason: str) -> None:
+        self._pending.pop(t["task_id"], None)   # a late model answer is discarded
         agent = t["assigned_to"]
         if t["side_effects"]:
             self._transition(t, "outcome_unknown", reason + "; task has side effects: never "
@@ -389,9 +393,94 @@ class Runtime:
         if rt["state"] == "busy":
             self._set_rt(agent, state="idle")
 
+    # ------------------------------------------------ experimental model agent
+    MODEL_SYSTEM_PROMPT = (
+        "You are a NEURAL CORTEX research agent in an experimental, read-only test. "
+        "You have no tools and no network. Answer the creator's question briefly. "
+        "Say clearly when you are unsure; never invent sources or facts.")
+
+    @_locked
+    def attach_model_agent(self, *, actor: str, agent_id: str, gateway, backend,
+                           model_id: str, exception_note: str) -> None:
+        """Creator exception: one READ/ANALYSE agent answers through a local model.
+
+        Recorded in the ledger before it takes effect. The agent gets no tools and
+        no network; its answers are labelled as hypotheses, never as facts.
+        """
+        if actor != CREATOR:
+            raise RuntimeError_("only the creator can attach a model to an agent")
+        a = self.d.get(agent_id)
+        if str(getattr(a.permission_level, "value", a.permission_level)) not in ("READ", "ANALYSE"):
+            raise RuntimeError_("the experimental model agent must have a READ or ANALYSE ceiling")
+        if a.organisational_role:
+            raise RuntimeError_("a shared role (coordinator, audit, curator) cannot be the test agent")
+        self.d.audit(actor=CREATOR, action="CREATOR_EXCEPTION_MODEL_AGENT", subject_id=agent_id,
+                     payload={"model_id": model_id, "backend": backend.base_url,
+                              "ceiling": str(getattr(a.permission_level, "value", a.permission_level)),
+                              "note": exception_note, "experimental": True,
+                              "production_ready": False})
+        from concurrent.futures import ThreadPoolExecutor
+        self._pool = self._pool or ThreadPoolExecutor(max_workers=1)
+        self.model_agent = {"agent_id": agent_id, "gateway": gateway, "backend": backend,
+                            "model_id": model_id}
+
+    def _fail(self, t: dict, coord, reason: str) -> None:
+        agent = t["assigned_to"]
+        rt = self._rt(agent)
+        self._transition(t, "failed", f"agent error: {reason}", finished_at=self.clock(),
+                         error=reason)
+        self._set_rt(agent, state="error", last_error=reason, tasks_failed=rt["tasks_failed"] + 1)
+        self._event("ERROR", agent, reason)
+        if coord is not None:
+            self.send(sender=agent, recipient=coord.id, type="error", trace_id=t["trace_id"],
+                      task_ref=t["task_id"], priority="high", body={"error": reason})
+
+    def _work_model(self, t: dict, coord) -> None:
+        m = self.model_agent
+        agent = t["assigned_to"]
+        fut = self._pending.get(t["task_id"])
+        if fut is None:
+            prompt = t["title"]
+            d = m["gateway"].request(agent_id=agent, model_id=m["model_id"],
+                                     tokens_in=len(prompt) // 3 + 80, max_tokens_out=1024)
+            if not d.allowed:
+                return self._fail(t, coord, f"model gateway refused: {d.reason}")
+            self._update_task(t["task_id"], progress=0.1,
+                              deadline_s=max(t["deadline_s"], m["backend"].timeout_s + 15))
+            self._pending[t["task_id"]] = self._pool.submit(
+                m["backend"].chat, [{"role": "system", "content": self.MODEL_SYSTEM_PROMPT},
+                                    {"role": "user", "content": prompt}], 1024)
+            return
+        if not fut.done():
+            return
+        del self._pending[t["task_id"]]
+        try:
+            out = fut.result()
+        except Exception as e:  # noqa: BLE001
+            return self._fail(t, coord, str(e))
+        answer = (out["text"] or "").strip()[:4000]
+        if coord is not None:
+            self.send(sender=agent, recipient=coord.id, type="result", trace_id=t["trace_id"],
+                      task_ref=t["task_id"],
+                      body={"answer": answer, "model": out["model"], "experimental": True,
+                            "tokens_in": out["tokens_in"], "tokens_out": out["tokens_out"]},
+                      claims=[{"kind": "hypothesis",
+                               "text": "local model output, not verified; no sources",
+                               "confidence": 0.3}])
+        rt = self._rt(agent)
+        self._update_task(t["task_id"], progress=1.0)
+        self._transition(t, "done", "experimental model answer", finished_at=self.clock(),
+                         result=answer[:200])
+        self._set_rt(agent, state="idle", tasks_done=rt["tasks_done"] + 1)
+        if t["step"] + 1 < len(t["pipeline"]):
+            self._new_step("runtime", t["trace_id"], t["title"], t["pipeline"], t["step"] + 1,
+                           t["work_units"], t["side_effects"], t["deadline_s"])
+
     def _work(self, t: dict, coord) -> None:
         """Stub agent performs one unit of real, deterministic work."""
         agent = t["assigned_to"]
+        if self.model_agent and agent == self.model_agent["agent_id"]:
+            return self._work_model(t, coord)
         c0 = time.process_time()
         try:
             if t["title"].startswith("[fail]"):
@@ -457,6 +546,20 @@ class Runtime:
             else:
                 out[a.id] = rt["state"]  # idle or error
         return out
+
+    @_locked
+    def message(self, msg_id: str) -> dict | None:
+        """One stored message with its full body and claims."""
+        r = self._conn.execute(
+            "SELECT seq, msg_id, trace_id, sender, recipient, type, priority, task_ref, body, claims,"
+            " ledger_seq, created_at FROM messages WHERE msg_id=?", (msg_id,)).fetchone()
+        if r is None:
+            return None
+        keys = ("seq", "msg_id", "trace_id", "sender", "recipient", "type", "priority", "task_ref",
+                "body", "claims", "ledger_seq", "created_at")
+        m = dict(zip(keys, r))
+        m["body"], m["claims"] = json.loads(m["body"]), json.loads(m["claims"])
+        return m
 
     @_locked
     def activity(self, since_seq: int = 0, window_s: float = 60.0) -> dict:
